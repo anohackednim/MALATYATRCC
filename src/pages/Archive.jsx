@@ -37,9 +37,6 @@ export default function Archive() {
   const [form, setForm] = useState({ title: '', desc: '', date: '', location: '', isEvent: true });
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState(null);
-  
-  const [hasNewYearlyReportTab, setHasNewYearlyReportTab] = useState(() => !localStorage.getItem('seen_feature_yearly_report_v2'));
-  const [hasNewGuestsTab, setHasNewGuestsTab] = useState(() => !localStorage.getItem('seen_feature_guests_tab'));
 
   const [editArchivedUser, setEditArchivedUser] = useState(null);
   const [deleteArchivedUserModal, setDeleteArchivedUserModal] = useState(null);
@@ -176,32 +173,10 @@ export default function Archive() {
         {['Etkinlikler', 'Duyurular', 'Toplantılar', 'Ayın Üyesi', 'Misafirler', 'Eski Üyeler', 'Yıllık Rapor'].map(tab => (
           <button 
             key={tab}
-            onClick={() => {
-              setActiveTab(tab);
-              if (tab === 'Yıllık Rapor') {
-                localStorage.setItem('seen_feature_yearly_report_v2', 'true');
-                setHasNewYearlyReportTab(false);
-              }
-              if (tab === 'Misafirler') {
-                localStorage.setItem('seen_feature_guests_tab', 'true');
-                setHasNewGuestsTab(false);
-              }
-            }} 
+            onClick={() => setActiveTab(tab)} 
             className={`pb-3 font-stencil text-sm transition-colors flex items-center gap-1.5 flex-shrink-0 cursor-pointer ${activeTab === tab ? 'border-b-2 border-[#efbc4b] text-[#efbc4b]' : 'text-[#555] hover:text-[#888]'}`}
           >
             <span>{tab.toUpperCase()}</span>
-            {tab === 'Yıllık Rapor' && hasNewYearlyReportTab && (
-              <span className="flex items-center gap-1">
-                <span className="w-2 h-2 bg-[#e40615] rounded-full animate-pulse shadow-[0_0_8px_rgba(228,6,21,0.8)]" />
-                <span className="text-[8px] font-stencil bg-[#e40615] text-white px-1 py-0.2 rounded animate-pulse">YENİ</span>
-              </span>
-            )}
-            {tab === 'Misafirler' && hasNewGuestsTab && (
-              <span className="flex items-center gap-1">
-                <span className="w-2 h-2 bg-[#e40615] rounded-full animate-pulse shadow-[0_0_8px_rgba(228,6,21,0.8)]" />
-                <span className="text-[8px] font-stencil bg-[#e40615] text-white px-1 py-0.2 rounded animate-pulse">YENİ</span>
-              </span>
-            )}
           </button>
         ))}
       </div>

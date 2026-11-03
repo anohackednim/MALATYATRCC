@@ -30,8 +30,6 @@ export default function Layout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showMotm, setShowMotm] = useState(false);
   const [motmUser, setMotmUser] = useState(null);
-  const [hasNewGuestsNav, setHasNewGuestsNav] = useState(() => !localStorage.getItem('seen_feature_guests'));
-  const [hasNewYearlyReportNav, setHasNewYearlyReportNav] = useState(() => !localStorage.getItem('seen_feature_yearly_report_v2'));
   const [showOnlineModal, setShowOnlineModal] = useState(false);
 
   const handleLogout = () => {
@@ -265,31 +263,13 @@ export default function Layout() {
               key={path}
               to={path}
               end={exact}
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                if (path === '/guests') {
-                  localStorage.setItem('seen_feature_guests', 'true');
-                  setHasNewGuestsNav(false);
-                }
-              }}
+              onClick={() => setIsMobileMenuOpen(false)}
               className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
             >
               <Icon size={15} />
               <span className="flex-1">{label}</span>
               {path === '/announcements' && hasNewAnnouncements && (
                 <span className="w-2 h-2 bg-[#e40615] rounded-full animate-pulse mr-2" title="Yeni etkinlik/duyuru var!"></span>
-              )}
-              {path === '/guests' && hasNewGuestsNav && (
-                <span className="flex items-center gap-1 mr-1">
-                  <span className="w-2 h-2 bg-[#e40615] rounded-full animate-pulse shadow-[0_0_8px_rgba(228,6,21,0.8)]"></span>
-                  <span className="text-[9px] font-stencil bg-[#e40615] text-white px-1.5 py-0.5 rounded animate-pulse">YENİ</span>
-                </span>
-              )}
-              {path === '/archive' && hasNewYearlyReportNav && (
-                <span className="flex items-center gap-1 mr-1">
-                  <span className="w-2 h-2 bg-[#e40615] rounded-full animate-pulse shadow-[0_0_8px_rgba(228,6,21,0.8)]"></span>
-                  <span className="text-[9px] font-stencil bg-[#e40615] text-white px-1.5 py-0.5 rounded animate-pulse">YENİ</span>
-                </span>
               )}
               <ChevronRight size={11} className="opacity-20" />
             </NavLink>
