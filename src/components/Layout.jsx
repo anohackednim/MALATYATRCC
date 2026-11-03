@@ -1,0 +1,473 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import BirthdayCelebration from './BirthdayCelebration';
+import { useApp } from '../context/AppContext';
+import {
+  LayoutDashboard, Users, MapPin, Megaphone,
+  CalendarCheck, Wallet, LogOut, ChevronRight, Cake, ScrollText, Menu, X, MessageCircle, Archive, Lightbulb, ShieldAlert, Crown, HeartHandshake, Award
+} from 'lucide-react';
+import confetti from 'canvas-confetti';
+
+const NAV = [
+  { path: '/',             icon: LayoutDashboard, label: 'Genel Bakış',       exact: true,  roles: null },
+  { path: '/members',      icon: Users,           label: 'Üye Listesi',       exact: false, roles: null },
+  { path: '/rides',        icon: MapPin,          label: 'Sürüşler',          exact: false, roles: null },
+  { path: '/km-management',icon: MapPin,          label: 'KM İşlemleri',      exact: false, roles: ['Koç', 'Başkan', 'Yol Kaptanı'] },
+  { path: '/announcements',icon: Megaphone,       label: 'Etkinlikler & Duyurular', exact: false, roles: null },
+  { path: '/guests',       icon: HeartHandshake,  label: 'Misafirler',        exact: false, roles: null },
+  { path: '/archive',      icon: Archive,         label: 'ARŞİV',             exact: false, roles: null },
+  { path: '/meetings',     icon: CalendarCheck,    label: 'Toplantı & Yoklama',exact: false, roles: ['Koordinatör', 'Başkan', 'Koç'] },
+  { path: '/treasury',     icon: Wallet,           label: 'Kasa',              exact: false, roles: ['Başkan', 'Sayman'] },
+  { path: '/birthdays',    icon: Cake,            label: 'Doğum Günleri',     exact: false, roles: null },
+  { path: '/rules',        icon: ScrollText,      label: 'Kulüp Tüzüğü',      exact: false, roles: null },
+  { path: '/admin-logs',   icon: ShieldAlert,     label: 'İşlem Logları',     exact: false, roles: ['Başkan', 'Koç', 'Yönetici'] },
+  { path: '/member-of-month', icon: Crown,          label: 'Ayın Üyesi Yönetimi', exact: false, roles: ['Başkan'] },
+];
+
+export default function Layout() {
+  const navigate = useNavigate();
+  const { currentUser, logout, hasRole, announcements, users, memberOfMonth, feedbacks } = useApp();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [showMotm, setShowMotm] = useState(false);
+  const [motmUser, setMotmUser] = useState(null);
+  const [hasNewGuestsNav, setHasNewGuestsNav] = useState(() => !localStorage.getItem('seen_feature_guests'));
+  const [hasNewYearlyReportNav, setHasNewYearlyReportNav] = useState(() => !localStorage.getItem('seen_feature_yearly_report_v2'));
+  const [showOnlineModal, setShowOnlineModal] = useState(false);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  // Filtrelenmiş menü (Rol yetkilerine göre)
+  const visibleNav = NAV.filter(item => {
+    if (!item.roles) return true;
+    return hasRole(item.roles);
+  });
+
+  useEffect(() => {
+    if (!memberOfMonth || !users.length || !memberOfMonth.userId) return;
+    const today = new Date();
+    const currentMonthStr = today.toISOString().substring(0, 7);
+    if (memberOfMonth.month !== currentMonthStr) return;
+
+    const revealDay = parseInt(memberOfMonth.revealDate || '15', 10);
+    const hideDay   = parseInt(memberOfMonth.hideDate   || '25', 10);
+    const todayDay  = today.getDate();
+
+    // ⛔ BİTİŞ GÜNÜNÜ GEÇTİYDSE POP-UP SİSTEMİ OTOMATİK OLARAK TAMAMEN KAPATIR
+    if (todayDay > hideDay) return;
+
+    // 🚀 Duyuru zamanı: Başkan "Şimdi Duyur"a bastıysa VEYA bugün duyuru başlangıç gününü geçtiyse göster
+    const isStartDayReached = todayDay >= revealDay;
+    const isAnnounced = memberOfMonth.announced;
+
+    if (!isAnnounced && !isStartDayReached) return;
+
+    const seenKey = `seenMotm_${currentMonthStr}_${memberOfMonth.userId}_${memberOfMonth.announced ? 'ann' : 'rev'}`;
+    if (localStorage.getItem(seenKey)) return;
+
+    const u = users.find(x => String(x.id) === String(memberOfMonth.userId));
+    if (!u) return;
+
+    setMotmUser(u);
+    setShowMotm(true);
+    localStorage.setItem(seenKey, 'true');
+
+    // Şaşaalı Konfeti Patlaması
+    confetti({
+      particleCount: 220,
+      spread: 110,
+      origin: { y: 0.2 },
+      colors: ['#efbc4b', '#ffffff', '#e40615', '#ffd700', '#ff6b35']
+    });
+    setTimeout(() => confetti({
+      particleCount: 140,
+      spread: 80,
+      origin: { y: 0.3, x: 0.2 },
+      colors: ['#efbc4b', '#fff', '#e40615']
+    }), 700);
+    setTimeout(() => confetti({
+      particleCount: 140,
+      spread: 80,
+      origin: { y: 0.3, x: 0.8 },
+      colors: ['#efbc4b', '#fff', '#e40615']
+    }), 1400);
+  }, [memberOfMonth, users]);
+
+  // Online Tracking: AppContext'teki heartbeat sistemi bunu zaten hallediyor.
+
+  const getDaysUntilBirthday = (birthDate) => {
+    if (!birthDate) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const bDate = new Date(birthDate);
+    let nextBday = new Date(today.getFullYear(), bDate.getMonth(), bDate.getDate());
+    if (nextBday < today) {
+      nextBday.setFullYear(today.getFullYear() + 1);
+    }
+    const diffTime = nextBday - today;
+    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  };
+
+  const getAge = (birthDate) => {
+    if (!birthDate) return '?';
+    const today = new Date();
+    const bDate = new Date(birthDate);
+    let age = today.getFullYear() - bDate.getFullYear();
+    const m = today.getMonth() - bDate.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < bDate.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick(t => t + 1), 60000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const bdayItems = useMemo(() => {
+    return (users || [])
+      .filter(u => u.status === 'Aktif' && u.birthDate)
+      .map(u => ({ ...u, daysLeft: getDaysUntilBirthday(u.birthDate), ageToTurn: getAge(u.birthDate) + 1 }))
+      .filter(u => u.daysLeft !== null && u.daysLeft <= 7)
+      .map(u => ({
+        id: `bday-${u.id}`,
+        text: u.daysLeft === 0 
+          ? `🎂 BUGÜN ${(u.nick || '').toUpperCase()}'IN DOĞUM GÜNÜ! İYİ Kİ DOĞDUN! (${u.ageToTurn}. YAŞ)`
+          : `🎂 İYİ Kİ DOĞDUN ${(u.nick || '').toUpperCase()}! (Doğum gününe ${u.daysLeft} gün kaldı)`
+      }));
+  }, [users, tick]);
+
+  const unreadFeedbacksCount = useMemo(() => 
+    (feedbacks || []).filter(f => f.status !== 'Çözüldü').length,
+    [feedbacks]
+  );
+
+  const annItems = useMemo(() => {
+    return announcements?.filter(a => {
+      if (!a.date) return false; // Tarihi olmayan duyurular kayan yazıda gözükmesin
+      const annDate = a.date.length > 10 ? new Date(a.date) : new Date(a.date + 'T23:59:59');
+      return annDate >= new Date(); // Sadece gelecektekiler
+    }).map(a => {
+      const parts = [];
+      if (a.title) parts.push(`📌 ${a.title.toUpperCase()}`);
+      if (a.date) {
+        const d = new Date(a.date);
+        const dateStr = a.date.includes('T')
+          ? d.toLocaleDateString('tr-TR') + ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+          : d.toLocaleDateString('tr-TR');
+        parts.push(`📅 ${dateStr}`);
+      }
+      if (a.location) parts.push(`📍 ${a.location}`);
+      if (a.desc) parts.push(`💬 ${a.desc.substring(0, 60)}${a.desc.length > 60 ? '...' : ''}`);
+      return {
+        id: `ann-${a.id}`,
+        text: parts.join(' | ')
+      };
+    }) || [];
+  }, [announcements, tick]);
+
+  const marqueeItems = useMemo(() => [...bdayItems, ...annItems], [bdayItems, annItems]);
+
+  const hasNewAnnouncements = useMemo(() => {
+    return announcements?.some(a => {
+      if (a.date) {
+        const annDate = a.date.length > 10 ? new Date(a.date) : new Date(a.date + 'T23:59:59');
+        if (annDate < new Date()) return false;
+      }
+      return Date.now() - a.id < 3 * 24 * 60 * 60 * 1000;
+    });
+  }, [announcements, tick]);
+
+  const activeUsersList = useMemo(() => {
+    const now = Date.now();
+    return (users || []).filter(u => {
+      if (!u.lastSeen) return false;
+      const lastSeenMs = typeof u.lastSeen === 'number' ? u.lastSeen : new Date(u.lastSeen).getTime();
+      return (now - lastSeenMs) < 6 * 60 * 1000; // 6 dakika (heartbeat 5dk)
+    });
+  }, [users, tick]);
+  const onlineCount = activeUsersList.length;
+
+  return (
+    <div className="flex flex-col md:flex-row h-[100dvh] bg-[#080808] overflow-hidden relative">
+      
+      {/* ── Mobile Top Header (Hamburger + Logo) ── */}
+      <div className="md:hidden flex items-center justify-between px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] bg-[#0a0a0a] border-b border-[#1a1a1a] z-30 flex-shrink-0">
+        <button 
+          onClick={(e) => {
+            e.preventDefault();
+            setIsMobileMenuOpen(prev => !prev);
+          }}
+          className="text-white w-11 h-11 -ml-2 rounded-xl active:bg-[#222] flex items-center justify-center cursor-pointer z-50 select-none touch-manipulation"
+          aria-label="Menü"
+        >
+          <Menu size={24} />
+        </button>
+        <div className="flex items-center gap-3">
+          <div className="flex flex-col items-end">
+            <div className="font-stencil text-[#efbc4b] text-sm leading-none">malatyatrcc</div>
+            <div className="text-[10px] text-[#888] font-stencil mt-1 flex items-center gap-1.5 cursor-pointer hover:text-white" onClick={() => setShowOnlineModal(true)}>
+              <span>AKTİF: {(users || []).filter(u => u.status === 'Aktif').length}</span>
+              <span className="w-1 h-1 rounded-full bg-[#16a34a] animate-pulse"></span>
+              <span className="text-[#16a34a]">ONLİNE: {onlineCount}</span>
+            </div>
+          </div>
+          <img src="/logo-malatya.png" alt="Logo" className="w-8 h-8 object-contain drop-shadow-[0_0_10px_rgba(239,188,75,0.2)]" />
+        </div>
+      </div>
+
+      {/* ── Mobile Overlay ── */}
+      {isMobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 md:hidden" 
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* ── Sidebar (Desktop & Mobile) ── */}
+      <aside className={`fixed inset-y-0 left-0 z-50 w-72 flex flex-col flex-shrink-0 bg-[#0a0a0a] border-r border-[#1a1a1a] transform transition-transform duration-300 md:relative md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        
+        {/* Kapat butonu (Mobilde) */}
+        <button 
+          onClick={() => setIsMobileMenuOpen(false)} 
+          className="md:hidden absolute top-4 right-4 text-[#555] hover:text-white w-10 h-10 flex items-center justify-center rounded-xl active:bg-[#222] touch-manipulation cursor-pointer"
+        >
+          <X size={20} />
+        </button>
+        
+        {/* Logo */}
+        <div className="px-6 py-6 flex flex-col items-center border-b border-[#1a1a1a] mt-4 md:mt-0">
+          <div className="w-24 h-24 mb-3 flex items-center justify-center relative">
+            <img
+              src="/logo-malatya.png"
+              alt="TRCC Malatya"
+              className="w-full h-full object-contain drop-shadow-[0_0_20px_rgba(239,188,75,0.25)]"
+              onError={e => { e.target.style.display = 'none'; }}
+            />
+          </div>
+          <div className="font-stencil text-[#efbc4b] text-base leading-tight text-center">TRCC MALATYA</div>
+          <div className="text-[#888] text-[10px] font-stencil mt-1 flex items-center gap-1.5 cursor-pointer hover:text-white" onClick={() => setShowOnlineModal(true)}>
+            <span>AKTİF: {(users || []).filter(u => u.status === 'Aktif').length}</span>
+            <span className="w-1 h-1 rounded-full bg-[#16a34a] animate-pulse"></span>
+            <span className="text-[#16a34a]">ONLİNE: {onlineCount}</span>
+          </div>
+          <div className="text-[#2a2a2a] text-[10px] mt-2 font-stencil tracking-widest">BİRİMİZ HEPİMİZ</div>
+        </div>
+
+        {/* Nav */}
+        <nav className="flex-1 py-3 px-3 space-y-0.5 overflow-y-auto">
+          {visibleNav.map(({ path, icon: Icon, label, exact }) => (
+            <NavLink
+              key={path}
+              to={path}
+              end={exact}
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                if (path === '/guests') {
+                  localStorage.setItem('seen_feature_guests', 'true');
+                  setHasNewGuestsNav(false);
+                }
+              }}
+              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+            >
+              <Icon size={15} />
+              <span className="flex-1">{label}</span>
+              {path === '/announcements' && hasNewAnnouncements && (
+                <span className="w-2 h-2 bg-[#e40615] rounded-full animate-pulse mr-2" title="Yeni etkinlik/duyuru var!"></span>
+              )}
+              {path === '/guests' && hasNewGuestsNav && (
+                <span className="flex items-center gap-1 mr-1">
+                  <span className="w-2 h-2 bg-[#e40615] rounded-full animate-pulse shadow-[0_0_8px_rgba(228,6,21,0.8)]"></span>
+                  <span className="text-[9px] font-stencil bg-[#e40615] text-white px-1.5 py-0.5 rounded animate-pulse">YENİ</span>
+                </span>
+              )}
+              {path === '/archive' && hasNewYearlyReportNav && (
+                <span className="flex items-center gap-1 mr-1">
+                  <span className="w-2 h-2 bg-[#e40615] rounded-full animate-pulse shadow-[0_0_8px_rgba(228,6,21,0.8)]"></span>
+                  <span className="text-[9px] font-stencil bg-[#e40615] text-white px-1.5 py-0.5 rounded animate-pulse">YENİ</span>
+                </span>
+              )}
+              <ChevronRight size={11} className="opacity-20" />
+            </NavLink>
+          ))}
+          <NavLink
+            to="/feedbacks"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className={({ isActive }) => `nav-link !text-[#efbc4b] hover:!bg-[#efbc4b11] text-left ${isActive ? 'bg-[#efbc4b22]' : ''}`}
+          >
+            <Lightbulb size={15} />
+            <span className="flex-1">Geliştiriciye Yaz</span>
+            {unreadFeedbacksCount > 0 && (
+              <span className="w-5 h-5 bg-[#e40615] text-white text-[10px] rounded-full flex items-center justify-center font-bold mr-2">
+                {unreadFeedbacksCount}
+              </span>
+            )}
+            <ChevronRight size={11} className="opacity-20" />
+          </NavLink>
+        </nav>
+
+        {/* Kullanıcı + Çıkış */}
+        <div className="border-t border-[#1a1a1a] p-4 space-y-3">
+          <div className="flex items-center gap-3 px-2">
+            <div className="w-9 h-9 rounded-full bg-[#1a1a1a] border border-[#222] flex items-center justify-center font-stencil text-[#efbc4b] text-xs flex-shrink-0 overflow-hidden">
+              {currentUser?.avatar ? (
+                <img src={currentUser.avatar} alt="Profile" className="w-full h-full object-cover" />
+              ) : (
+                currentUser?.nick?.charAt(0) || '?'
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="text-white text-xs font-semibold truncate">{currentUser?.nick}</div>
+              <div className="text-[#444] text-[10px] font-stencil">{currentUser?.role}</div>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={() => { navigate('/profile'); setIsMobileMenuOpen(false); }} className="btn-outline btn-full btn-sm">
+              Profilim
+            </button>
+            <button onClick={handleLogout} className="btn-ghost btn-full btn-sm bg-[#1a1a1a]">
+              <LogOut size={13} />
+              Çıkış
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* ── İçerik ── */}
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative h-[100dvh]">
+        <BirthdayCelebration />
+        
+        <header className="hidden md:flex h-13 border-b border-[#141414] bg-[#0a0a0a] items-center px-8 justify-between flex-shrink-0" style={{ minHeight: '52px' }}>
+          <div className="font-stencil text-[#1e1e1e] text-xl">" BİRİMİZ HEPİMİZ "</div>
+          <div className="flex items-center gap-6">
+            <div className="text-[#333] text-xs font-stencil">{currentUser?.name}</div>
+            <div className="text-[#2a2a2a] text-[10px] font-mono hidden lg:block">
+              {new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
+            </div>
+            <div className="flex items-center gap-1.5 text-[#1e1e1e] text-[10px] font-stencil hidden xl:flex">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse"></span>
+              <span className="text-[#16a34a]">{(users||[]).filter(u=>u.isOnline).length} online</span>
+            </div>
+          </div>
+        </header>
+
+        {marqueeItems.length > 0 && (
+          <div className="marquee-container">
+            <div className="animate-marquee whitespace-nowrap text-[13px] font-mono font-bold tracking-widest flex items-center gap-12 text-[#efbc4b]">
+              {marqueeItems.map((item, idx) => (
+                <span key={item.id || idx}>{item.text}</span>
+              ))}
+              {marqueeItems.map((item, idx) => (
+                <span key={(item.id || idx) + '-dup'}>{item.text}</span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar">
+          <div className="max-w-screen-xl mx-auto">
+            <Outlet />
+          </div>
+        </div>
+
+        {showMotm && motmUser && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+            onClick={() => setShowMotm(false)}
+          >
+            <div
+              className="relative w-full max-w-sm bg-[#0d0d0d] rounded-3xl overflow-hidden border-2 border-[#efbc4b] shadow-[0_0_80px_rgba(239,188,75,0.4)] fade-in"
+              onClick={e => e.stopPropagation()}
+            >
+              {/* Altın parlayıcı arka plan */}
+              <div className="absolute inset-0 bg-gradient-to-b from-[#efbc4b18] via-transparent to-[#efbc4b08] pointer-events-none" />
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#efbc4b] to-transparent" />
+
+              {/* Kapat */}
+              <button
+                onClick={() => setShowMotm(false)}
+                className="absolute top-4 right-4 z-20 text-[#555] hover:text-white w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#1a1a1a] transition-all"
+              >
+                <X size={18} />
+              </button>
+
+              <div className="relative z-10 px-8 py-10 text-center">
+                {/* Rozet */}
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#efbc4b] text-black rounded-full font-stencil text-xs mb-6 tracking-widest">
+                  🏆 AYIN ÜYESİ
+                </div>
+
+                {/* Avatar halkası */}
+                <div className="relative mx-auto w-32 h-32 mb-5">
+                  {/* Dış pulse halka */}
+                  <div className="absolute inset-0 rounded-full border-2 border-[#efbc4b44] animate-ping" style={{ animationDuration: '2s' }} />
+                  {/* Orta halka */}
+                  <div className="absolute inset-1 rounded-full border-2 border-[#efbc4b88]" />
+                  {/* Avatar */}
+                  <div className="absolute inset-2 rounded-full overflow-hidden bg-[#222] border-2 border-[#efbc4b]">
+                    {motmUser.avatar
+                      ? <img src={motmUser.avatar} className="w-full h-full object-cover" alt={motmUser.nick} />
+                      : <span className="flex items-center justify-center h-full text-5xl text-[#efbc4b] font-stencil">{motmUser?.nick ? String(motmUser.nick).charAt(0) : '?'}</span>}
+                  </div>
+                  {/* Altın yaldız yıldız */}
+                  <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-8 h-8 bg-[#efbc4b] rounded-full flex items-center justify-center text-black text-lg shadow-[0_0_12px_rgba(239,188,75,0.6)]">
+                    🏆
+                  </div>
+                </div>
+
+                {/* İsim */}
+                <div className="font-stencil text-white text-4xl mb-1 drop-shadow-[0_0_12px_rgba(239,188,75,0.3)]">
+                  {motmUser.nick}
+                </div>
+                <div className="text-[#efbc4b66] text-xs font-stencil mb-4">{motmUser.name}</div>
+
+                {/* Altın ayırıcı */}
+                <div className="gold-divider mb-4" />
+
+                {/* Gerekçe */}
+                <div className="text-[#999] text-sm italic leading-relaxed px-2">
+                  “{memberOfMonth?.reason}”
+                </div>
+
+
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Online Kullanıcılar Modalı */}
+        {showOnlineModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setShowOnlineModal(false)}>
+            <div className="bg-[#111] border border-[#222] p-6 rounded-2xl w-full max-w-xs" onClick={e => e.stopPropagation()}>
+              <div className="flex justify-between items-center mb-4">
+                <div className="font-stencil text-[#efbc4b] text-lg flex items-center gap-2">
+                  <div className="w-2 h-2 bg-[#16a34a] rounded-full animate-pulse"></div>
+                  ONLİNE ({onlineCount})
+                </div>
+                <button onClick={() => setShowOnlineModal(false)} className="text-[#555] hover:text-white"><X size={18} /></button>
+              </div>
+              <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+                {activeUsersList.length === 0 ? (
+                  <div className="text-center py-6 text-[#555]">Şu an kimse online değil.</div>
+                ) : (
+                  activeUsersList.map(u => (
+                    <div key={u.id} className="flex items-center gap-3 p-2 bg-[#0a0a0a] rounded-lg border border-[#1a1a1a]">
+                      <div className="w-8 h-8 rounded-full border border-[#16a34a] flex items-center justify-center overflow-hidden text-[10px] text-[#efbc4b] font-stencil">
+                        {u.avatar ? <img src={u.avatar} className="w-full h-full object-cover" /> : (u?.nick ? String(u.nick).charAt(0) : '?')}
+                      </div>
+                      <div className="text-white text-xs font-stencil">{u.nick}</div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

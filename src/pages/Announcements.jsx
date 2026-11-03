@@ -1,0 +1,440 @@
+import React, { useState, useMemo } from 'react';
+import { useApp } from '../context/AppContext';
+import { Megaphone, Plus, X, MapPin, Calendar, Edit3, CheckCircle2, XCircle, HelpCircle, Bell, Clock } from 'lucide-react';
+import toast from 'react-hot-toast';
+
+export default function Announcements() {
+  const { announcements, addAnnouncement, deleteAnnouncement, updateAnnouncement, hasRole, currentUser, users } = useApp();
+  const canPost = hasRole(['Başkan', 'Yol Kaptanı', 'Koordinatör', 'Disiplin', 'Koç', 'Sayman']);
+
+  // formType: null | 'event' | 'announce'
+  const [formType, setFormType] = useState(null);
+  const [editId, setEditId] = useState(null);
+
+  // Etkinlik formu
+  const [eventForm, setEventForm] = useState({ title: '', desc: '', date: '', location: '' });
+  // Duyuru formu
+  const [annForm, setAnnForm] = useState({ title: '', desc: '', date: '' });
+
+  const openEventForm = () => {
+    setEventForm({ title: '', desc: '', date: '', location: '' });
+    setEditId(null);
+    setFormType('event');
+  };
+
+  const openAnnForm = () => {
+    setAnnForm({ title: '', desc: '', date: '' });
+    setEditId(null);
+    setFormType('announce');
+  };
+
+  const closeForm = () => { setFormType(null); setEditId(null); };
+
+  const handleSubmitEvent = (e) => {
+    e.preventDefault();
+    if (!eventForm.title.trim()) { toast.error('Başlık zorunlu.'); return; }
+    const data = { ...eventForm, isEvent: true };
+    if (editId) {
+      updateAnnouncement(editId, data);
+      toast.success('Etkinlik güncellendi!');
+    } else {
+      addAnnouncement(data, currentUser.nick);
+      toast.success('Etkinlik yayınlandı! Tüm üyeler görecek.');
+    }
+    closeForm();
+  };
+
+  const handleSubmitAnn = (e) => {
+    e.preventDefault();
+    if (!annForm.title.trim()) { toast.error('Başlık zorunlu.'); return; }
+    const data = { ...annForm, isEvent: false };
+    if (editId) {
+      updateAnnouncement(editId, data);
+      toast.success('Duyuru güncellendi!');
+    } else {
+      addAnnouncement(data, currentUser.nick);
+      toast.success('Duyuru yayınlandı! Tüm üyeler görecek.');
+    }
+    closeForm();
+  };
+
+  const handleEdit = (ann) => {
+    if (ann.isEvent !== false) {
+      setEventForm({ title: ann.title || '', desc: ann.desc || '', date: ann.date || '', location: ann.location || '' });
+      setFormType('event');
+    } else {
+      setAnnForm({ title: ann.title || '', desc: ann.desc || '', date: ann.date || '' });
+      setFormType('announce');
+    }
+    setEditId(ann.id);
+  };
+
+  const handleDelete = (id) => {
+    if (typeof window !== 'undefined' && window.confirm) {
+      if (window.confirm('Bu duyuruyu/etkinliği silmek istediğinize emin misiniz?')) {
+        deleteAnnouncement(id);
+        toast.success('Silindi.');
+      }
+    } else {
+      deleteAnnouncement(id);
+      toast.success('Silindi.');
+    }
+  };
+
+  const handleAttendance = (annId, status) => {
+    const ann = announcements.find(a => a.id === annId);
+    if (!ann || !currentUser?.id) return;
+    const uid = String(currentUser.id);
+    let newAttendance = {};
+    Object.entries(ann.attendance || {}).forEach(([k, v]) => { newAttendance[String(k)] = v; });
+    if (newAttendance[uid] === status) { delete newAttendance[uid]; }
+    else { newAttendance[uid] = status; }
+    updateAnnouncement(annId, { attendance: newAttendance });
+  };
+
+  // Aktif duyurular: saatiyle birlikte geçtiyse gösterme → arşive düştü
+  const visibleAnnouncements = useMemo(() => {
+    const now = new Date();
+    return (announcements || []).filter(a => {
+      if (a.targetRole && !hasRole([a.targetRole])) return false;
+      if (a.date) {
+        const annDate = a.date.length > 10 ? new Date(a.date) : new Date(a.date + 'T23:59:59');
+        if (annDate < now) return false;
+      }
+      return true;
+    }).sort((a, b) => {
+      // Etkinlikler önce, sonra duyurular; ikisi de tarih sırasına göre
+      if (a.isEvent !== false && a.date && b.date) return new Date(a.date) - new Date(b.date);
+      return b.id - a.id;
+    });
+  }, [announcements, hasRole]);
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '';
+    if (dateStr.includes('T')) {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+        + ' — '
+        + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    }
+    return new Date(dateStr).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  };
+
+  return (
+    <div className="space-y-6 max-w-5xl mx-auto">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">ETKİNLİKLER & DUYURULAR</h1>
+          <p className="page-sub">İl Yönetimi yayınlayabilir</p>
+        </div>
+        {canPost && !formType && (
+          <div className="flex gap-2">
+            <button
+              onClick={openEventForm}
+              className="btn-gold"
+            >
+              <Calendar size={15} />
+              <span className="hidden sm:inline">Etkinlik Duyur</span>
+              <span className="sm:hidden">Etkinlik</span>
+            </button>
+            <button
+              onClick={openAnnForm}
+              className="btn-outline border-[#333] hover:border-[#efbc4b] text-[#888] hover:text-[#efbc4b]"
+            >
+              <Bell size={15} />
+              <span className="hidden sm:inline">Duyuru Ekle</span>
+              <span className="sm:hidden">Duyuru</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Etkinlik Formu */}
+      {formType === 'event' && canPost && (
+        <div className="card fade-in border-[#efbc4b55] shadow-[0_0_20px_rgba(239,188,75,0.05)]">
+          <div className="card-header bg-[#efbc4b11]">
+            <span className="font-stencil text-[#efbc4b] flex items-center gap-2">
+              <Calendar size={16} />
+              {editId ? 'ETKİNLİĞİ DÜZENLE' : 'YENİ ETKİNLİK DUYUR'}
+            </span>
+            <button onClick={closeForm} className="btn-ghost p-1"><X size={16} /></button>
+          </div>
+          <form onSubmit={handleSubmitEvent}>
+            <div className="card-body space-y-4">
+              <div className="form-group">
+                <label className="form-label">ETKİNLİK ADI *</label>
+                <input
+                  className="input"
+                  value={eventForm.title}
+                  onChange={e => setEventForm(p => ({ ...p, title: e.target.value }))}
+                  placeholder="Örn: Tunceli Sürüşü, Toplantı..."
+                  required
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="form-group">
+                  <label className="form-label flex items-center gap-1.5">
+                    <Clock size={12} className="text-[#efbc4b]" />
+                    ETKİNLİK TARİHİ & SAATİ
+                  </label>
+                  <input
+                    className="input"
+                    type="datetime-local"
+                    value={eventForm.date}
+                    onChange={e => setEventForm(p => ({ ...p, date: e.target.value }))}
+                    required
+                  />
+                  <div className="text-[#555] text-[10px] mt-1">Bu saat dolunca etkinlik otomatik arşive geçer</div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label flex items-center gap-1.5">
+                    <MapPin size={12} className="text-[#efbc4b]" />
+                    BULUŞMA YERİ
+                  </label>
+                  <input
+                    className="input"
+                    value={eventForm.location}
+                    onChange={e => setEventForm(p => ({ ...p, location: e.target.value }))}
+                    placeholder="Heykel Meydanı..."
+                  />
+                </div>
+              </div>
+              <div className="form-group">
+                <label className="form-label">AÇIKLAMA</label>
+                <textarea
+                  className="input resize-none"
+                  rows={3}
+                  value={eventForm.desc}
+                  onChange={e => setEventForm(p => ({ ...p, desc: e.target.value }))}
+                  placeholder="Rota, güzergah, önemli notlar..."
+                />
+              </div>
+              <div className="flex gap-3 justify-end">
+                <button type="button" onClick={closeForm} className="btn-outline">İptal</button>
+                <button type="submit" className="btn-gold">
+                  <Calendar size={14} /> {editId ? 'Güncelle' : 'Etkinlik Yayınla'}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Duyuru Formu */}
+      {formType === 'announce' && canPost && (
+        <div className="card fade-in border-[#33333355]">
+          <div className="card-header">
+            <span className="font-stencil text-white flex items-center gap-2">
+              <Bell size={16} />
+              {editId ? 'DUYURUYU DÜZENLE' : 'YENİ DUYURU EKLE'}
+            </span>
+            <button onClick={closeForm} className="btn-ghost p-1"><X size={16} /></button>
+          </div>
+          <form onSubmit={handleSubmitAnn}>
+            <div className="card-body space-y-4">
+              <div className="form-group">
+                <label className="form-label">BAŞLIK *</label>
+                <input
+                  className="input"
+                  value={annForm.title}
+                  onChange={e => setAnnForm(p => ({ ...p, title: e.target.value }))}
+                  placeholder="Duyuru başlığı..."
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label flex items-center gap-1.5">
+                  <Clock size={12} className="text-[#555]" />
+                  DUYURU GEÇERLİLİK TARİHİ (Opsiyonel)
+                </label>
+                <input
+                  className="input"
+                  type="datetime-local"
+                  value={annForm.date}
+                  onChange={e => setAnnForm(p => ({ ...p, date: e.target.value }))}
+                />
+                <div className="text-[#555] text-[10px] mt-1">Doldurulursa bu tarihten sonra otomatik arşive geçer</div>
+              </div>
+              <div className="form-group">
+                <label className="form-label">DUYURU METNİ *</label>
+                <textarea
+                  className="input resize-none"
+                  rows={4}
+                  value={annForm.desc}
+                  onChange={e => setAnnForm(p => ({ ...p, desc: e.target.value }))}
+                  placeholder="Tüm üyeler görecek..."
+                  required
+                />
+              </div>
+              <div className="flex gap-3 justify-end">
+                <button type="button" onClick={closeForm} className="btn-outline">İptal</button>
+                <button type="submit" className="btn-gold">
+                  <Bell size={14} /> {editId ? 'Güncelle' : 'Duyuru Yayınla'}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Liste */}
+      {visibleAnnouncements.length === 0 ? (
+        <div className="card p-16 text-center">
+          <Megaphone size={40} className="mx-auto text-[#222] mb-4" />
+          <div className="text-[#444] font-stencil">Henüz aktif etkinlik/duyuru yok.</div>
+          {canPost && (
+            <div className="flex gap-3 justify-center mt-6">
+              <button onClick={openEventForm} className="btn-gold btn-sm"><Calendar size={13} /> Etkinlik Duyur</button>
+              <button onClick={openAnnForm} className="btn-outline btn-sm"><Bell size={13} /> Duyuru Ekle</button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {visibleAnnouncements.map(ann => {
+            const myStatus = ann.attendance?.[String(currentUser.id)];
+            const att = ann.attendance || {};
+            const katilanlar = Object.entries(att).filter(([uid, st]) => st === 'Katılıyorum').map(([uid]) => users.find(u => String(u.id) === String(uid))?.nick || 'Bilinmeyen');
+            const katilmayanlar = Object.entries(att).filter(([uid, st]) => st === 'Katılmıyorum').map(([uid]) => users.find(u => String(u.id) === String(uid))?.nick || 'Bilinmeyen');
+            const belirsizler = Object.entries(att).filter(([uid, st]) => st === 'Belirsiz').map(([uid]) => users.find(u => String(u.id) === String(uid))?.nick || 'Bilinmeyen');
+
+            const isEvent = ann.isEvent !== false;
+
+            // Kalan süre hesabı (etkinlikler için)
+            let countdown = null;
+            if (isEvent && ann.date) {
+              const diff = new Date(ann.date) - new Date();
+              if (diff > 0) {
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                if (days > 0) countdown = `${days} gün ${hours} saat kaldı`;
+                else if (hours > 0) countdown = `${hours} saat ${mins} dk kaldı`;
+                else countdown = `${mins} dakika kaldı!`;
+              }
+            }
+
+            return (
+              <div key={ann.id} className={`card fade-in transition-colors ${isEvent ? 'border-[#efbc4b22] hover:border-[#efbc4b44]' : 'border-[#1a1a1a] hover:border-[#333]'}`}>
+                <div className="card-body">
+                  {/* Başlık satırı */}
+                  <div className="flex items-start gap-3">
+                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5 ${isEvent ? 'bg-[#efbc4b15]' : 'bg-[#1a1a1a]'}`}>
+                      {isEvent ? (
+                        <Calendar size={20} className="text-[#efbc4b]" />
+                      ) : (
+                        <Bell size={20} className="text-[#555]" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          {/* Etiket */}
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className={`text-[10px] font-stencil px-2 py-0.5 rounded-full ${isEvent ? 'bg-[#efbc4b22] text-[#efbc4b]' : 'bg-[#1a1a1a] text-[#555]'}`}>
+                              {isEvent ? '📅 ETKİNLİK' : '📢 DUYURU'}
+                            </span>
+                            <span className="text-[10px] text-[#444] font-mono">{ann.author}</span>
+                          </div>
+                          <h3 className={`font-stencil text-lg leading-tight ${isEvent ? 'text-[#efbc4b]' : 'text-white'}`}>
+                            {ann.title}
+                          </h3>
+                        </div>
+                        {canPost && (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button onClick={() => handleEdit(ann)} className="btn-ghost p-1.5 text-[#444] hover:text-[#efbc4b]">
+                              <Edit3 size={14} />
+                            </button>
+                            <button onClick={() => handleDelete(ann.id)} className="btn-ghost p-1.5 text-[#444] hover:text-[#e40615]">
+                              <X size={14} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {ann.desc && <p className="text-gray-300 text-sm mt-2 leading-relaxed whitespace-pre-wrap">{ann.desc}</p>}
+                    </div>
+                  </div>
+
+                  {/* Tarih / Konum bilgileri */}
+                  {(ann.date || ann.location || countdown) && (
+                    <div className={`flex flex-wrap gap-3 mt-3 pt-3 border-t border-[#1a1a1a] text-xs`}>
+                      {ann.date && (
+                        <span className="flex items-center gap-1.5">
+                          <Clock size={12} className={isEvent ? 'text-[#efbc4b]' : 'text-[#444]'} />
+                          <span className="text-white font-mono">{formatDate(ann.date)}</span>
+                        </span>
+                      )}
+                      {ann.location && (
+                        <span className="flex items-center gap-1.5">
+                          <MapPin size={12} className="text-[#efbc4b]" />
+                          <span className="text-white">{ann.location}</span>
+                        </span>
+                      )}
+                      {countdown && (
+                        <span className="ml-auto flex items-center gap-1.5 text-[#16a34a] font-stencil animate-pulse">
+                          ⏱ {countdown}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Katılım Butonları — Sadece Etkinlikler */}
+                  {isEvent && (
+                    <div className="mt-4 pt-3 border-t border-[#111]">
+                      <div className="text-[10px] text-[#555] font-stencil mb-2">KATILIM DURUMUNUZ:</div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() => handleAttendance(ann.id, 'Katılıyorum')}
+                          className={`btn btn-sm transition-all ${myStatus === 'Katılıyorum' ? 'bg-[#16a34a] text-white border-[#16a34a] shadow-[0_0_12px_rgba(22,163,74,0.3)]' : 'btn-outline border-[#222] text-[#666] hover:border-[#16a34a] hover:text-[#16a34a]'}`}
+                        >
+                          <CheckCircle2 size={13} /> KATILIYORUM
+                        </button>
+                        <button
+                          onClick={() => handleAttendance(ann.id, 'Katılmıyorum')}
+                          className={`btn btn-sm transition-all ${myStatus === 'Katılmıyorum' ? 'bg-[#e40615] text-white border-[#e40615] shadow-[0_0_12px_rgba(228,6,21,0.3)]' : 'btn-outline border-[#222] text-[#666] hover:border-[#e40615] hover:text-[#e40615]'}`}
+                        >
+                          <XCircle size={13} /> KATILMIYORUM
+                        </button>
+                        <button
+                          onClick={() => handleAttendance(ann.id, 'Belirsiz')}
+                          className={`btn btn-sm transition-all ${myStatus === 'Belirsiz' ? 'bg-[#efbc4b] text-black border-[#efbc4b]' : 'btn-outline border-[#222] text-[#666] hover:border-[#efbc4b] hover:text-[#efbc4b]'}`}
+                        >
+                          <HelpCircle size={13} /> BELİRSİZ
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Katılım Özeti */}
+                  {isEvent && (katilanlar.length > 0 || katilmayanlar.length > 0 || belirsizler.length > 0) && (
+                    <div className="mt-3 bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl p-3 text-xs flex flex-col gap-2">
+                      {katilanlar.length > 0 && (
+                        <div>
+                          <span className="text-[#16a34a] font-stencil">GELENLER ({katilanlar.length}): </span>
+                          <span className="text-[#888]">{katilanlar.join(', ')}</span>
+                        </div>
+                      )}
+                      {katilmayanlar.length > 0 && (
+                        <div>
+                          <span className="text-[#e40615] font-stencil">GELMEYENLER ({katilmayanlar.length}): </span>
+                          <span className="text-[#888]">{katilmayanlar.join(', ')}</span>
+                        </div>
+                      )}
+                      {belirsizler.length > 0 && (
+                        <div>
+                          <span className="text-[#efbc4b] font-stencil">BELİRSİZ ({belirsizler.length}): </span>
+                          <span className="text-[#888]">{belirsizler.join(', ')}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
