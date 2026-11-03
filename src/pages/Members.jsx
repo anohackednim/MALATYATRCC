@@ -257,13 +257,17 @@ export default function Members() {
   const getRoleRank = (roleStr) => {
     if (!roleStr) return 99;
     if (roleStr.includes('Başkan')) return 1;
-    if (roleStr.includes('Koordinatör')) return 2;
-    if (roleStr.includes('Disiplin')) return 3;
-    if (roleStr.includes('Koç')) return 4;
-    if (roleStr.includes('Yol Kaptanı')) return 5;
-    if (roleStr.includes('Sayman')) return 6;
-    if (roleStr.includes('Hangaround')) return 100; // En son
-    return 10; // Geri kalan (YTR, Prospect, Onursal vb.)
+    if (roleStr.includes('Koç')) return 2;
+    if (roleStr.includes('Yol Kaptanı')) return 3;
+    if (roleStr.includes('Koordinatör')) return 4;
+    if (roleStr.includes('Sayman')) return 5;
+    if (roleStr.includes('Disiplin')) return 6;
+    if (roleStr.includes('Onursal Üye')) return 7;
+    if (roleStr.includes('YTR')) return 8;
+    if (roleStr.includes('Genç Riders')) return 9;
+    if (roleStr.includes('Prospect')) return 10;
+    if (roleStr.includes('Hangaround')) return 11;
+    return 20;
   };
 
   const filtered = useMemo(() => {
@@ -336,7 +340,7 @@ export default function Members() {
           const isOnline = user.isOnline;
           return (
             <MemberCard
-              key={user.id}
+              key={user.docId || user.id}
               user={user}
               isMe={isMe}
               roles={roles}
@@ -368,14 +372,18 @@ function MemberCard({ user, isMe, roles, isOnline, isCoach, canSuspend, onEdit, 
   const [expanded, setExpanded] = useState(false);
 
   const roleColors = {
-    'Başkan': 'bg-[#efbc4b] text-black',
-    'Koç': 'bg-[#efbc4b] text-black',
-    'Yol Kaptanı': 'bg-[#efbc4b22] text-[#efbc4b] border border-[#efbc4b44]',
-    'Koordinatör': 'bg-[#efbc4b22] text-[#efbc4b] border border-[#efbc4b44]',
-    'Sayman': 'bg-[#3b82f622] text-[#3b82f6] border border-[#3b82f644]',
-    'Disiplin': 'bg-[#e4061522] text-[#e40615] border border-[#e4061544]',
-    'Prospect': 'bg-[#ffffff11] text-[#888] border border-[#222]',
-    'Hangaround': 'bg-[#ffffff11] text-[#888] border border-[#222]',
+    'Başkan': 'bg-gradient-to-r from-[#f5ca68] to-[#efbc4b] text-black font-extrabold shadow-[0_0_12px_rgba(239,188,75,0.4)]',
+    'Koç': 'bg-gradient-to-r from-[#f5ca68] to-[#efbc4b] text-black font-extrabold shadow-[0_0_12px_rgba(239,188,75,0.4)]',
+    'Yol Kaptanı': 'bg-[#efbc4b22] text-[#efbc4b] border border-[#efbc4b55]',
+    'Koordinatör': 'bg-[#efbc4b22] text-[#efbc4b] border border-[#efbc4b55]',
+    'Sayman': 'bg-[#3b82f622] text-[#60a5fa] border border-[#3b82f655]',
+    'Disiplin': 'bg-[#e4061522] text-[#f87171] border border-[#e4061555]',
+    'Onursal Üye': 'bg-[#a855f722] text-[#c084fc] border border-[#a855f755]',
+    'YTR': 'bg-white/10 text-white border border-white/30 font-medium',
+    'Genç Riders': 'bg-[#06b6d422] text-[#22d3ee] border border-[#06b6d455]',
+    'Prospect': 'bg-[#eab30818] text-[#facc15] border border-[#eab30833]',
+    'Hangaround': 'bg-[#ffffff0d] text-[#888] border border-[#333]',
+    'Teşkilat Başkanı': 'bg-[#efbc4b22] text-[#efbc4b] border border-[#efbc4b55]',
   };
 
   return (
@@ -423,7 +431,7 @@ function MemberCard({ user, isMe, roles, isOnline, isCoach, canSuspend, onEdit, 
             {/* Roller */}
             <div className="flex flex-wrap gap-1.5">
               {roles.map((r, i) => (
-                <span key={i} className={`text-[10px] px-2 py-0.5 rounded-full font-stencil ${
+                <span key={`${user.id}-r-${i}`} className={`text-[10px] px-2 py-0.5 rounded-full font-stencil ${
                   roleColors[r] || 'bg-[#1a1a1a] text-[#555] border border-[#222]'
                 }`}>{r}</span>
               ))}

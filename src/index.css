@@ -29,41 +29,48 @@
 
   /* ── Kartlar ── */
   .card {
-    @apply bg-[#0f0f0f] border border-[#1e1e1e] rounded-xl overflow-hidden;
+    @apply bg-gradient-to-b from-[#131313] to-[#0a0a0a] border border-[#222] rounded-2xl overflow-hidden transition-all duration-300;
+    box-shadow: 0 1px 0 0 rgba(239, 188, 75, 0.08) inset, 0 10px 30px -10px rgba(0, 0, 0, 0.85);
+  }
+  .card:hover {
+    border-color: rgba(239, 188, 75, 0.25);
+    box-shadow: 0 1px 0 0 rgba(239, 188, 75, 0.16) inset, 0 14px 36px -8px rgba(0, 0, 0, 0.95);
   }
   .card-header {
-    @apply px-6 py-4 border-b border-[#1e1e1e] flex items-center justify-between;
-    background: linear-gradient(90deg, #0f0f0f 0%, #141414 100%);
+    @apply px-6 py-4 border-b border-[#1c1c1c] flex items-center justify-between;
+    background: linear-gradient(90deg, #161616 0%, #0e0e0e 100%);
   }
   .card-body { @apply p-6; }
 
   /* ── Goldline ayırıcı ── */
   .gold-divider {
     height: 1px;
-    background: linear-gradient(90deg, transparent 0%, #efbc4b55 30%, #efbc4b 50%, #efbc4b55 70%, transparent 100%);
+    background: linear-gradient(90deg, transparent 0%, #efbc4b44 25%, #efbc4b 50%, #efbc4b44 75%, transparent 100%);
   }
 
   /* ── Butonlar ── */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg font-stencil transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed select-none;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-stencil transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed select-none;
     font-size: 0.82rem;
     letter-spacing: 0.1em;
   }
   .btn-gold {
-    @apply btn bg-[#efbc4b] text-black hover:bg-[#f9cc5e] active:scale-95;
-    box-shadow: 0 0 0 0 #efbc4b00;
+    @apply btn bg-gradient-to-r from-[#f5ca68] via-[#efbc4b] to-[#dfa732] text-black font-extrabold hover:brightness-110 active:scale-95 cursor-pointer;
+    box-shadow: 0 4px 16px rgba(239, 188, 75, 0.25);
   }
   .btn-gold:hover {
-    box-shadow: 0 4px 20px #efbc4b33;
+    box-shadow: 0 6px 24px rgba(239, 188, 75, 0.45);
   }
   .btn-outline {
-    @apply btn bg-transparent border border-[#2a2a2a] text-[#999] hover:border-[#efbc4b] hover:text-[#efbc4b] active:scale-95;
+    @apply btn bg-[#0d0d0d] border border-[#2a2a2a] text-[#aaa] hover:border-[#efbc4b] hover:text-[#efbc4b] active:scale-95;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
   }
   .btn-red {
-    @apply btn bg-[#e40615] text-white hover:bg-[#c0000f] active:scale-95;
+    @apply btn bg-gradient-to-r from-[#ef1827] to-[#c0000f] text-white hover:brightness-110 active:scale-95;
+    box-shadow: 0 4px 16px rgba(228, 6, 21, 0.25);
   }
   .btn-ghost {
-    @apply flex items-center gap-2 justify-center py-2 px-3 rounded-md font-stencil text-sm text-[#555] hover:text-white hover:bg-[#1a1a1a] transition-all;
+    @apply flex items-center gap-2 justify-center py-2 px-3 rounded-lg font-stencil text-sm text-[#777] hover:text-white hover:bg-[#1a1a1a] transition-all;
   }
 
   .marquee-container {
@@ -77,7 +84,8 @@
   }
 
   .btn-green {
-    @apply btn bg-[#16a34a] text-white hover:bg-[#15803d] active:scale-95;
+    @apply btn bg-gradient-to-r from-[#1eb854] to-[#15803d] text-white hover:brightness-110 active:scale-95;
+    box-shadow: 0 4px 16px rgba(22, 163, 74, 0.25);
   }
   .btn-sm { @apply px-3 py-1.5 text-xs; }
   .btn-xs { @apply px-2 py-1 text-xs; }
@@ -85,25 +93,26 @@
 
   /* ── Input ── */
   .input {
-    @apply w-full bg-[#111] border border-[#222] rounded-lg px-4 py-2.5 text-white text-sm
-           focus:outline-none focus:border-[#efbc4b66] focus:ring-1 focus:ring-[#efbc4b33]
-           transition-all placeholder-[#444];
+    @apply w-full bg-[#101010] border border-[#242424] rounded-xl px-4 py-2.5 text-white text-sm
+           focus:outline-none focus:border-[#efbc4b] focus:ring-2 focus:ring-[#efbc4b25]
+           transition-all placeholder-[#555];
+    box-shadow: 0 2px 6px rgba(0,0,0,0.6) inset;
   }
   .input-sm { @apply px-3 py-1.5 text-xs; }
 
   /* ── Badges ── */
   .badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-stencil;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-stencil;
     letter-spacing: 0.05em;
   }
-  .badge-gold { @apply badge bg-[#efbc4b22] text-[#efbc4b] border border-[#efbc4b33]; }
-  .badge-red { @apply badge bg-[#e4061522] text-[#e40615] border border-[#e4061533]; }
-  .badge-green { @apply badge bg-[#16a34a22] text-[#4ade80] border border-[#16a34a33]; }
-  .badge-gray { @apply badge bg-[#1a1a1a] text-[#777] border border-[#222]; }
+  .badge-gold { @apply badge bg-[#efbc4b18] text-[#efbc4b] border border-[#efbc4b33]; }
+  .badge-red { @apply badge bg-[#e4061518] text-[#f87171] border border-[#e4061533]; }
+  .badge-green { @apply badge bg-[#16a34a18] text-[#4ade80] border border-[#16a34a33]; }
+  .badge-gray { @apply badge bg-[#161616] text-[#888] border border-[#262626]; }
 
   /* ── Stat Kartı ── */
   .stat-card {
-    @apply card px-6 py-5 flex items-center gap-4;
+    @apply card px-5 py-4 flex items-center gap-4 relative overflow-hidden;
   }
   .stat-icon {
     @apply w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0;
@@ -111,27 +120,27 @@
 
   /* ── Tablo ── */
   .table-row {
-    @apply border-b border-[#1a1a1a] hover:bg-[#141414] transition-colors;
+    @apply border-b border-[#161616] hover:bg-[#121212] transition-colors;
   }
   .table-cell { @apply px-4 py-3 text-sm; }
-  .table-head { @apply px-4 py-3 text-xs font-stencil text-[#555] border-b border-[#1e1e1e] bg-[#0d0d0d]; }
+  .table-head { @apply px-4 py-3 text-xs font-stencil text-[#777] border-b border-[#1c1c1c] bg-[#0c0c0c]; }
 
-  /* ── Modal ── */
+  /* ── Modal (Mobilde Bottom-Sheet, Masaüstünde Center Dialog) ── */
   .modal-overlay {
-    @apply fixed inset-0 z-50 flex items-center justify-center p-4;
+    @apply fixed inset-0 z-50 flex items-center justify-center p-0 md:p-4;
     background: rgba(0,0,0,0.85);
-    backdrop-filter: blur(6px);
+    backdrop-filter: blur(8px);
   }
   .modal {
-    @apply card w-full max-w-lg flex flex-col;
-    max-height: 90vh;
-    box-shadow: 0 25px 60px rgba(0,0,0,0.8), 0 0 0 1px #1e1e1e;
+    @apply card w-full max-w-lg flex flex-col md:rounded-2xl max-md:mt-auto max-md:rounded-b-none max-md:rounded-t-3xl;
+    max-height: 88vh;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.95), 0 0 0 1px rgba(239, 188, 75, 0.2);
   }
   .modal-header {
-    @apply px-6 py-5 border-b border-[#1e1e1e] flex items-start justify-between flex-shrink-0;
+    @apply px-6 py-5 border-b border-[#1c1c1c] flex items-start justify-between flex-shrink-0;
   }
   .modal-body { @apply p-6 overflow-y-auto flex-1; }
-  .modal-footer { @apply px-6 py-4 border-t border-[#1e1e1e] flex justify-end gap-3 flex-shrink-0 bg-[#0d0d0d]; }
+  .modal-footer { @apply px-6 py-4 border-t border-[#1c1c1c] flex justify-end gap-3 flex-shrink-0 bg-[#0a0a0a]; }
 
   /* ── Form Group ── */
   .form-group { @apply flex flex-col gap-1.5; }

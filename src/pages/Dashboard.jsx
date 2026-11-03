@@ -485,8 +485,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Alt Bölüm - Masaüstünde 3 kolon */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Alt Bölüm - Masaüstünde Dengeli 2 Kolon */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* KM Sıralaması */}
         <div className="card">
           <div className="card-header">

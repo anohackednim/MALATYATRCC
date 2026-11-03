@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { db } from '../config/firebase';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, writeBatch } from 'firebase/firestore';
 import toast from 'react-hot-toast';
@@ -1106,12 +1106,14 @@ export const AppProvider = ({ children }) => {
     };
   };
 
-  const runYearEndRollover = async (targetYearStr = '2026') => {
+  const runYearEndRollover = async (targetYearStr = '2026', isAutomatic = false) => {
     const report = generateYearlyReport(targetYearStr);
+    const nextYearStr = (parseInt(targetYearStr, 10) + 1).toString();
+
     const archiveData = cleanData({
       year: targetYearStr,
       archivedAt: new Date().toISOString(),
-      archivedBy: currentUser?.nick || 'Başkan',
+      archivedBy: isAutomatic ? '1 Ocak Sistemi (Otomatik)' : (currentUser?.nick || 'Başkan'),
       report,
       rides: rides.filter(r => (r.date || '').startsWith(targetYearStr)),
       announcements: announcements.filter(a => (a.date || '').startsWith(targetYearStr)),
@@ -1130,9 +1132,82 @@ export const AppProvider = ({ children }) => {
     });
     await batch.commit();
 
-    addAdminLog('YIL_SONU_DEVRI', `${currentUser?.nick} tarafından ${targetYearStr} yılı devri yapıldı. Operasyonel veriler arşive paketlendi, 2027 yeni dönemi başlatıldı.`);
-    toast.success(`🎉 ${targetYearStr} Yılı Başarıyla Arşivlendi! Yeni dönem başlatıldı.`);
+    // 📣 1. Otomatik Resmi Kulüp Duyurusu Yayınla
+    const annId = Date.now();
+    const annTitle = `🏆 ${targetYearStr} YILI RESMİ FAALİYET KÜTÜĞÜ VE RAPORU YAYINLANDI!`;
+    const annDesc = `Değerli TRCC Malatya Ailesi,\n\n${targetYearStr} motosiklet sezonumuz başarıyla tamamlanmış, tüm sürüşlerimiz, toplantılarımız ve kardeşliğimiz kulüp kütüğüne işlenmiştir.\n\n${targetYearStr} yılına ait detaylı faaliyet ve performans raporunu ARŞİV sayfamızdan inceleyebilir ve resmi A4 PDF dokümanını cihazınıza indirebilirsiniz.\n\n${nextYearStr} yeni sezonu için tüm üyelerimizin kilometre sayaçları sıfırlanmıştır.\n\nYeni sezonda kazasız belasız, rüzgarı bol sürüşler dileriz! Tekerinize taş değmesin!\n\n— TRCC MALATYA YÖNETİMİ`;
+
+    await setDoc(doc(db, 'announcements', annId.toString()), cleanData({
+      id: annId,
+      title: annTitle,
+      desc: annDesc,
+      date: new Date().toISOString().split('T')[0],
+      author: 'TRCC YÖNETİMİ',
+      isEvent: false
+    }));
+
+    // 📲 2. Mobil Cihazlara PWA Yerel Bildirimi Gönder
+    if (typeof window !== 'undefined' && typeof window.__trccNotify === 'function') {
+      try {
+        window.__trccNotify({
+          title: `TRCC MALATYA • ${targetYearStr} Yıllık Raporu Yayında!`,
+          body: `${targetYearStr} Yılı Faaliyet Kütüğü hazır. İncelemek ve PDF indirmek için tıklayın.`,
+          url: '/yearly-report'
+        });
+      } catch (e) {
+        console.warn('PWA bildirim hatası:', e);
+      }
+    }
+
+    // 📜 3. Resmi İşlem Logu Kaydet
+    addAdminLog(
+      isAutomatic ? 'OTOMATIK_YIL_SONU_DEVRI' : 'YIL_SONU_DEVRI',
+      isAutomatic
+        ? `1 Ocak sistemi tarafından ${targetYearStr} yılı otomatik olarak kütüğe arşivlendi, resmi duyuru asıldı ve ${nextYearStr} yeni sezonu başlatıldı.`
+        : `${currentUser?.nick || 'Başkan'} tarafından ${targetYearStr} yılı devri yapıldı, duyuru asıldı ve ${nextYearStr} dönemi başlatıldı.`,
+      'yearlyArchives',
+      targetYearStr
+    );
+
+    toast.success(`🎉 ${targetYearStr} Yılı Başarıyla Arşivlendi! ${nextYearStr} dönemi başlatıldı.`);
   };
+
+  // ── 1 OCAK OTOMATİK YIL DEVRİ TETİKLEYİCİSİ ──
+  const autoRolloverLockRef = useRef(false);
+
+  useEffect(() => {
+    if (!users.length || autoRolloverLockRef.current) return;
+
+    const checkAutoRollover = async () => {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const previousYear = (currentYear - 1).toString();
+
+      // Sadece 2026 sonrasındaki yeni yıllarda (yani 2027 ve sonrası 1 Ocak geldiğinde)
+      if (currentYear <= 2026) return;
+
+      // Önceki yılın arşivi zaten var mı?
+      const alreadyArchived = yearlyArchives.some(y => y.year === previousYear);
+      if (alreadyArchived) return;
+
+      // Çift tetiklenmeyi önlemek için kilit
+      const lockKey = `auto_rollover_in_progress_${previousYear}`;
+      if (sessionStorage.getItem(lockKey)) return;
+      sessionStorage.setItem(lockKey, 'true');
+      autoRolloverLockRef.current = true;
+
+      try {
+        console.log(`[TRCC SİSTEM] 1 Ocak devri tetiklendi. ${previousYear} yılı arşive aktarılıyor...`);
+        await runYearEndRollover(previousYear, true);
+      } catch (err) {
+        console.error('[TRCC SİSTEM] Otomatik devir hatası:', err);
+        sessionStorage.removeItem(lockKey);
+        autoRolloverLockRef.current = false;
+      }
+    };
+
+    checkAutoRollover();
+  }, [users.length, yearlyArchives]);
 
   const value = {
     users, currentUser, setCurrentUser,
