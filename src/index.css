@@ -12,10 +12,16 @@
     font-family: 'Barlow', sans-serif;
   }
 
-  ::-webkit-scrollbar { width: 5px; height: 5px; }
-  ::-webkit-scrollbar-track { background: #111; }
-  ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 99px; }
-  ::-webkit-scrollbar-thumb:hover { background: #efbc4b44; }
+  /* Native App Deneyimi: Tarayıcı kaydırma çubuklarını gizle (Kaydırma işlevi tam çalışır) */
+  * {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  ::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
 }
 
 @layer components {
@@ -264,10 +270,16 @@ input[type="search"] {
   font-size: 16px !important;
 }
 
-/* ── Custom Scrollbar ── */
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: #1e1e1e; border-radius: 99px; }
+/* ── Custom Scrollbar (Native App Feel: Çubuksuz & Pürüzsüz) ── */
+.custom-scrollbar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+.custom-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
 
 /* ─────────────────────────────────────────────────────────────
    🖨️ PDF / PRINT İYİLEŞTİRMELERİ (BEYAZ ARKA PLAN ÇOK SAYFALI ÇIKTI)
