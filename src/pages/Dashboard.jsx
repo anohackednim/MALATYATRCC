@@ -109,30 +109,70 @@ export default function Dashboard() {
     updateAnnouncement(annId, { attendance: newAttendance });
   };
 
-  // Ayın Üyesi Otomatik Duyuru (Belirlenen duyuru günü gelince tetiklenir)
+  const isMotmAnnouncement = (a) =>
+    Boolean(a?.isMotm) ||
+    (a?.title || '').toUpperCase().includes('AYIN ÜYESİ') ||
+    (a?.title || '').toUpperCase().includes('AYIN UYESI');
+
+  const getMotmEndDateStr = (monthStr, hideDateVal) => {
+    const [y, m] = (monthStr || new Date().toISOString().substring(0, 7)).split('-').map(Number);
+    const lastDayOfMonth = new Date(y, m, 0).getDate();
+    const clampedDay = Math.min(Math.max(parseInt(hideDateVal || '25', 10) || 25, 1), lastDayOfMonth);
+    return `${y}-${String(m).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+  };
+
+  // Ayın Üyesi Otomatik Duyuru & Mevcut Ayın Üyesi Duyurusunu Düzeltme (Duyuru tipi + bitiş tarihine kadar aktif tutma)
   useEffect(() => {
-    if (!memberOfMonth || memberOfMonth.announced || !isPresident) return;
+    if (!memberOfMonth || !isPresident || memberOfMonth.month !== currentMonthStr || !memberOfMonth.userId) return;
     const today = new Date();
     const revealDay = parseInt(memberOfMonth.revealDate || '15', 10);
-    if (today.getDate() >= revealDay && memberOfMonth.month === currentMonthStr) {
-      const motmUser = users.find(u => String(u.id) === String(memberOfMonth.userId));
-      if (motmUser) {
-        const title = `🏆 AYIN ÜYESİ: ${motmUser.nick.toUpperCase()}`;
-        if (!announcements.find(a => a.title === title)) {
-          addAnnouncement({
-            title,
-            date: today.toISOString().split('T')[0],
-            desc: `Başkanımızın takdiriyle bu ayın üyesi ${motmUser.nick.toUpperCase()} seçilmiştir!\n\nGerekçe: ${memberOfMonth.reason}`
-          }, 'YÖNETİM');
-          updateMemberOfMonth({ announced: true });
-        }
+    const hideDay   = parseInt(memberOfMonth.hideDate   || '25', 10);
+    const motmUser = users.find(u => String(u.id) === String(memberOfMonth.userId));
+    if (!motmUser) return;
+
+    const title = `🏆 AYIN ÜYESİ: ${motmUser.nick.toUpperCase()}`;
+    const endDateStr = getMotmEndDateStr(currentMonthStr, hideDay);
+    const existingAnn = announcements.find(a => a.title === title || (a.isMotm && a.motmMonth === currentMonthStr));
+
+    // Mevcut Ayın Üyesi duyurusu eski formatta (Etkinlik veya bitiş tarihi eski) kaldıysa otomatik onar
+    if (existingAnn && (existingAnn.isEvent !== false || existingAnn.date !== endDateStr || !existingAnn.isMotm)) {
+      updateAnnouncement(existingAnn.id, {
+        isEvent: false,
+        isMotm: true,
+        motmMonth: currentMonthStr,
+        date: endDateStr,
+      });
+      return;
+    }
+
+    if (!memberOfMonth.announced && today.getDate() >= revealDay && today.getDate() <= hideDay) {
+      if (!existingAnn) {
+        addAnnouncement({
+          title,
+          isEvent: false,
+          isMotm: true,
+          motmMonth: currentMonthStr,
+          date: endDateStr,
+          desc: `Başkanımızın takdiriyle bu ayın üyesi ${motmUser.nick.toUpperCase()} seçilmiştir!\n\nGerekçe: ${memberOfMonth.reason}`
+        }, 'YÖNETİM');
+        updateMemberOfMonth({ announced: true });
       }
     }
   }, [memberOfMonth, users, announcements, currentMonthStr, isPresident]);
 
-  // Aktif duyurular: tarihi bugün/geçmiş olmayan, tam datetime karşılaştırması ile
+  // Aktif duyurular: tarihi bugün/geçmiş olmayan, tam datetime karşılaştırması ile (Ayın Üyesi belirlenen bitiş gününe kadar aktif kalır)
   const activeAnnouncements = announcements.filter(a => {
     if (a.targetRole && !hasRole([a.targetRole])) return false;
+    if (isMotmAnnouncement(a) && memberOfMonth && memberOfMonth.month === currentMonthStr && memberOfMonth.userId) {
+      const revealDay = parseInt(memberOfMonth.revealDate || '15', 10);
+      const hideDay   = parseInt(memberOfMonth.hideDate   || '25', 10);
+      const todayDay  = new Date().getDate();
+      const motmUser  = users.find(u => String(u.id) === String(memberOfMonth.userId));
+      const matchesCurrentMotm = (a.motmMonth === currentMonthStr) || (motmUser && (a.title || '').toUpperCase().includes(motmUser.nick.toUpperCase()));
+      if (matchesCurrentMotm) {
+        return (todayDay >= revealDay || memberOfMonth.announced) && todayDay <= hideDay;
+      }
+    }
     // Tarihi varsa: etkinlik/duyuru saatiyle birlikte geçtiyse gösterme
     if (a.date) {
       // datetime-local format (2026-07-28T19:00) veya sadece tarih (2026-07-28)
@@ -595,8 +635,8 @@ export default function Dashboard() {
                         </div>
                       </div>
 
-                      {/* Katılım Durumu Seçenekleri (Sadece Etkinliklerde) */}
-                      {ann.isEvent !== false && (
+                      {/* Katılım Durumu Seçenekleri (Sadece Etkinliklerde, Ayın Üyesi hariç) */}
+                      {ann.isEvent !== false && !isMotmAnnouncement(ann) && (
                         <>
                           <div className="mt-2 pt-2 border-t border-[#222]">
                             <div className="font-stencil text-[#555] text-[10px] mb-1.5">KATILIM DURUMUNUZ:</div>

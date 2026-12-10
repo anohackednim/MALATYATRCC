@@ -5,8 +5,15 @@ import toast from 'react-hot-toast';
 import confetti from 'canvas-confetti';
 
 export default function MemberOfMonth() {
-  const { users, currentUser, hasRole, memberOfMonth, setMemberOfMonth, updateMemberOfMonth, addAnnouncement, announcements } = useApp();
+  const { users, currentUser, hasRole, memberOfMonth, setMemberOfMonth, updateMemberOfMonth, addAnnouncement, updateAnnouncement, announcements } = useApp();
   const isPresident = hasRole(['Başkan']);
+
+  const getMotmEndDateStr = (monthStr, hideDateVal) => {
+    const [y, m] = (monthStr || new Date().toISOString().substring(0, 7)).split('-').map(Number);
+    const lastDayOfMonth = new Date(y, m, 0).getDate();
+    const clampedDay = Math.min(Math.max(parseInt(hideDateVal || '25', 10) || 25, 1), lastDayOfMonth);
+    return `${y}-${String(m).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+  };
 
   const currentMonthStr = new Date().toISOString().substring(0, 7);
   const todayDay = new Date().getDate();
@@ -52,6 +59,24 @@ export default function MemberOfMonth() {
     setMotmSaving(true);
     try {
       await setMemberOfMonth(motmUserId, currentMonthStr, motmReason.trim(), motmRevealDay, motmHideDay);
+      // Eğer bu ayın üyesi daha önce duyurulduysa mevcut duyurunun bitiş tarihini ve tipini (Duyuru) de senkronize et
+      const targetUser = users.find(u => String(u.id) === String(motmUserId));
+      if (targetUser) {
+        const expectedTitle = '🏆 AYIN ÜYESİ: ' + targetUser.nick.toUpperCase();
+        const existingAnn = (announcements || []).find(a =>
+          a.title === expectedTitle || (a.isMotm && a.motmMonth === currentMonthStr)
+        );
+        if (existingAnn) {
+          await updateAnnouncement(existingAnn.id, {
+            title: expectedTitle,
+            isEvent: false,
+            isMotm: true,
+            motmMonth: currentMonthStr,
+            date: getMotmEndDateStr(currentMonthStr, motmHideDay),
+            desc: 'Başkanımızın takdiriyle bu ayın üyesi ' + targetUser.nick.toUpperCase() + ' seçilmiştir!\n\nGerekçe: ' + motmReason.trim(),
+          });
+        }
+      }
       toast.success(hasCurrentMonth ? '✅ Seçim ve tarihler başarıyla güncellendi!' : `✅ Seçim kaydedildi! Ayın ${motmRevealDay}. gününde duyurulacak.`);
     } catch(e) {
       toast.error('Kaydedilemedi: ' + e.message);
@@ -68,11 +93,23 @@ export default function MemberOfMonth() {
       if (!window.confirm('Duyuruyu şimdi tüm üyelere yayınlamak istiyor musunuz?')) return;
     }
     const title = '🏆 AYIN ÜYESİ: ' + targetUser.nick.toUpperCase();
-    await addAnnouncement({
+    const endDateStr = getMotmEndDateStr(currentMonthStr, memberOfMonth?.hideDate || motmHideDay);
+    const existingAnn = (announcements || []).find(a =>
+      a.title === title || (a.isMotm && a.motmMonth === currentMonthStr)
+    );
+    const annPayload = {
       title,
-      date: new Date().toISOString().split('T')[0],
+      isEvent: false,
+      isMotm: true,
+      motmMonth: currentMonthStr,
+      date: endDateStr,
       desc: 'Başkanımızın takdiriyle bu ayın üyesi ' + targetUser.nick.toUpperCase() + ' seçilmiştir!\n\nGerekçe: ' + (memberOfMonth?.reason || motmReason)
-    }, 'YÖNETİM');
+    };
+    if (existingAnn) {
+      await updateAnnouncement(existingAnn.id, annPayload);
+    } else {
+      await addAnnouncement(annPayload, 'YÖNETİM');
+    }
     await updateMemberOfMonth({ announced: true });
     localStorage.removeItem(`seenMotm_${currentMonthStr}_${targetUser.id}_ann`);
     localStorage.removeItem(`seenMotm_${currentMonthStr}_${targetUser.id}_rev`);

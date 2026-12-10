@@ -4,8 +4,13 @@ import { Megaphone, X, MapPin, Calendar, Edit3, CheckCircle2, XCircle, HelpCircl
 import toast from 'react-hot-toast';
 
 export default function Announcements() {
-  const { announcements, addAnnouncement, deleteAnnouncement, updateAnnouncement, hasRole, currentUser, users } = useApp();
+  const { announcements, addAnnouncement, deleteAnnouncement, updateAnnouncement, hasRole, currentUser, users, memberOfMonth } = useApp();
   const canPost = hasRole(['Başkan', 'Yol Kaptanı', 'Koordinatör', 'Disiplin', 'Koç', 'Sayman']);
+
+  const isMotmAnnouncement = (a) =>
+    Boolean(a?.isMotm) ||
+    (a?.title || '').toUpperCase().includes('AYIN ÜYESİ') ||
+    (a?.title || '').toUpperCase().includes('AYIN UYESI');
 
   // formType: null | 'event' | 'announce'
   const [formType, setFormType] = useState(null);
@@ -59,7 +64,7 @@ export default function Announcements() {
   };
 
   const handleEdit = (ann) => {
-    if (ann.isEvent !== false) {
+    if (ann.isEvent !== false && !isMotmAnnouncement(ann)) {
       setEventForm({ title: ann.title || '', desc: ann.desc || '', date: ann.date || '', location: ann.location || '' });
       setFormType('event');
     } else {
@@ -92,11 +97,22 @@ export default function Announcements() {
     updateAnnouncement(annId, { attendance: newAttendance });
   };
 
-  // Aktif duyurular: saatiyle birlikte geçtiyse gösterme → arşive düştü
+  // Aktif duyurular: saatiyle birlikte geçtiyse gösterme → arşive düştü (Ayın Üyesi belirlenen bitiş gününe kadar aktif kalır)
   const visibleAnnouncements = useMemo(() => {
     const now = new Date();
+    const currentMonthStr = now.toISOString().substring(0, 7);
+    const todayDay = now.getDate();
     return (announcements || []).filter(a => {
       if (a.targetRole && !hasRole([a.targetRole])) return false;
+      if (isMotmAnnouncement(a) && memberOfMonth && memberOfMonth.month === currentMonthStr && memberOfMonth.userId) {
+        const revealDay = parseInt(memberOfMonth.revealDate || '15', 10);
+        const hideDay   = parseInt(memberOfMonth.hideDate   || '25', 10);
+        const motmUser  = (users || []).find(u => String(u.id) === String(memberOfMonth.userId));
+        const matchesCurrentMotm = (a.motmMonth === currentMonthStr) || (motmUser && (a.title || '').toUpperCase().includes(motmUser.nick.toUpperCase()));
+        if (matchesCurrentMotm) {
+          return (todayDay >= revealDay || memberOfMonth.announced) && todayDay <= hideDay;
+        }
+      }
       if (a.date) {
         const annDate = a.date.length > 10 ? new Date(a.date) : new Date(a.date + 'T23:59:59');
         if (annDate < now) return false;
@@ -104,10 +120,11 @@ export default function Announcements() {
       return true;
     }).sort((a, b) => {
       // Etkinlikler önce, sonra duyurular; ikisi de tarih sırasına göre
-      if (a.isEvent !== false && a.date && b.date) return new Date(a.date) - new Date(b.date);
+      const aIsEv = a.isEvent !== false && !isMotmAnnouncement(a);
+      if (aIsEv && a.date && b.date) return new Date(a.date) - new Date(b.date);
       return b.id - a.id;
     });
-  }, [announcements, hasRole]);
+  }, [announcements, hasRole, memberOfMonth, users]);
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '';
@@ -121,7 +138,7 @@ export default function Announcements() {
   };
 
   const handleShareWhatsApp = (ann) => {
-    const isEv = ann.isEvent !== false;
+    const isEv = ann.isEvent !== false && !isMotmAnnouncement(ann);
     const lines = [
       isEv ? `📅 *TRCC MALATYA ETKİNLİK DUYURUSU*` : `📢 *TRCC MALATYA DUYURU*`,
       `📌 *${(ann.title || '').toUpperCase()}*`,
@@ -311,7 +328,7 @@ export default function Announcements() {
             const katilmayanlar = Object.entries(att).filter(([uid, st]) => st === 'Katılmıyorum').map(([uid]) => users.find(u => String(u.id) === String(uid))?.nick || 'Bilinmeyen');
             const belirsizler = Object.entries(att).filter(([uid, st]) => st === 'Belirsiz').map(([uid]) => users.find(u => String(u.id) === String(uid))?.nick || 'Bilinmeyen');
 
-            const isEvent = ann.isEvent !== false;
+            const isEvent = ann.isEvent !== false && !isMotmAnnouncement(ann);
 
             // Kalan süre hesabı (etkinlikler için)
             let countdown = null;
