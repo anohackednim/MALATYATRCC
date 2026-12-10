@@ -244,11 +244,10 @@ export default function Archive() {
         {activeTab === 'Ayın Üyesi' && (
           (() => {
             const motmList = announcements.filter(a =>
-              a.title && (
+              a.isMotm || (a.title && (
                 a.title.toUpperCase().includes('AYIN ÜYESİ') ||
-                a.title.toUpperCase().includes('AYIN UYESI') ||
-                a.title.toUpperCase().includes('AYIN')
-              )
+                a.title.toUpperCase().includes('AYIN UYESI')
+              ))
             ).sort((a, b) => new Date(b.date || b.id) - new Date(a.date || a.id));
 
             if (motmList.length === 0) {

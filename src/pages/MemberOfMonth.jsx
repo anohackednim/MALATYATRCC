@@ -64,7 +64,8 @@ export default function MemberOfMonth() {
       if (targetUser) {
         const expectedTitle = '🏆 AYIN ÜYESİ: ' + targetUser.nick.toUpperCase();
         const existingAnn = (announcements || []).find(a =>
-          a.title === expectedTitle || (a.isMotm && a.motmMonth === currentMonthStr)
+          (a.isMotm && a.motmMonth === currentMonthStr) ||
+          (a.title === expectedTitle && (a.date || '').startsWith(currentMonthStr))
         );
         if (existingAnn) {
           await updateAnnouncement(existingAnn.id, {
@@ -95,7 +96,8 @@ export default function MemberOfMonth() {
     const title = '🏆 AYIN ÜYESİ: ' + targetUser.nick.toUpperCase();
     const endDateStr = getMotmEndDateStr(currentMonthStr, memberOfMonth?.hideDate || motmHideDay);
     const existingAnn = (announcements || []).find(a =>
-      a.title === title || (a.isMotm && a.motmMonth === currentMonthStr)
+      (a.isMotm && a.motmMonth === currentMonthStr) ||
+      (a.title === title && (a.date || '').startsWith(currentMonthStr))
     );
     const annPayload = {
       title,

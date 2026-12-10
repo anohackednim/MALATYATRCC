@@ -4,6 +4,7 @@ import { MapPin, Check, Users, X, Camera, Share2, Edit2, Trash2, MessageCircle }
 import { useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import html2canvas from 'html2canvas';
+import TurkeyRidesMap, { extractRideDestinations } from '../components/TurkeyRidesMap';
 
 function StoryPreviewModal({ imageUrl, onClose }) {
   const handleShare = async () => {
@@ -344,13 +345,14 @@ function AddRideModal({ users, currentUser, isCaptain, onClose, onSave }) {
 }
 
 export default function Rides() {
-  const { users, rides, hasRole, currentUser, addRide, approveRide, deleteRide, updateRide } = useApp();
+  const { users, rides, kmRequests, announcements, hasRole, currentUser, addRide, approveRide, deleteRide, updateRide } = useApp();
   const location = useLocation();
   const [detailRide, setDetailRide] = useState(null);
   const [addModal, setAddModal] = useState(false);
   const [editRide, setEditRide] = useState(null);
   const [activeTab, setActiveTab] = useState('Kendi Geçmişim'); 
   const [filter, setFilter] = useState('Tümü'); 
+  const [selectedDestination, setSelectedDestination] = useState('');
   const [previewImage, setPreviewImage] = useState(null);
   const [generatingForRide, setGeneratingForRide] = useState(null);
 
@@ -419,16 +421,28 @@ export default function Rides() {
     }
   };
 
-  const filtered = useMemo(() => 
-    rides.filter(r => filter === 'Tümü' || r.status === filter),
-    [rides, filter]
-  );
-  
-  const displayedRides = useMemo(() => {
-    if (activeTab === 'Kulüp Sürüşleri') return filtered;
+  const tabRides = useMemo(() => {
+    if (activeTab === 'Kulüp Sürüşleri') return rides;
     const currentUid = currentUser?.id ? String(currentUser.id) : '';
-    return filtered.filter(r => r.participants?.map(String).includes(currentUid));
-  }, [filtered, activeTab, currentUser?.id]);
+    return rides.filter(r => r.participants?.map(String).includes(currentUid));
+  }, [rides, activeTab, currentUser?.id]);
+
+  const tabKmRequests = useMemo(() => {
+    if (activeTab === 'Kulüp Sürüşleri') return kmRequests || [];
+    const currentUid = currentUser?.id ? String(currentUser.id) : '';
+    return (kmRequests || []).filter(k => String(k.userId) === currentUid);
+  }, [kmRequests, activeTab, currentUser?.id]);
+
+  const displayedRides = useMemo(() => {
+    return tabRides.filter(r => {
+      if (filter !== 'Tümü' && r.status !== filter) return false;
+      if (selectedDestination) {
+        const dests = extractRideDestinations(r);
+        return dests.some(d => d.name.toLowerCase() === selectedDestination.toLowerCase());
+      }
+      return true;
+    });
+  }, [tabRides, filter, selectedDestination]);
 
   const pending = useMemo(() => rides.filter(r => r.status === 'Bekliyor').length, [rides]);
   
@@ -460,18 +474,28 @@ export default function Rides() {
 
       <div className="flex border-b border-[#222] gap-6">
         <button 
-          onClick={() => setActiveTab('Kendi Geçmişim')} 
-          className={`pb-3 font-stencil text-sm transition-colors ${activeTab === 'Kendi Geçmişim' ? 'border-b-2 border-[#efbc4b] text-[#efbc4b]' : 'text-[#555] hover:text-[#888]'}`}
+          onClick={() => { setActiveTab('Kendi Geçmişim'); setSelectedDestination(''); }} 
+          className={`pb-3 font-stencil text-sm transition-colors cursor-pointer ${activeTab === 'Kendi Geçmişim' ? 'border-b-2 border-[#efbc4b] text-[#efbc4b]' : 'text-[#555] hover:text-[#888]'}`}
         >
           KENDİ GEÇMİŞİM
         </button>
         <button 
-          onClick={() => setActiveTab('Kulüp Sürüşleri')} 
-          className={`pb-3 font-stencil text-sm transition-colors ${activeTab === 'Kulüp Sürüşleri' ? 'border-b-2 border-[#efbc4b] text-[#efbc4b]' : 'text-[#555] hover:text-[#888]'}`}
+          onClick={() => { setActiveTab('Kulüp Sürüşleri'); setSelectedDestination(''); }} 
+          className={`pb-3 font-stencil text-sm transition-colors cursor-pointer ${activeTab === 'Kulüp Sürüşleri' ? 'border-b-2 border-[#efbc4b] text-[#efbc4b]' : 'text-[#555] hover:text-[#888]'}`}
         >
           KULÜP SÜRÜŞLERİ
         </button>
       </div>
+
+      {/* İnteraktif Onaylı Sürüşler ve Etkinlikler Türkiye Haritası */}
+      <TurkeyRidesMap
+        rides={tabRides}
+        kmRequests={tabKmRequests}
+        events={announcements}
+        scopeLabel={activeTab === 'Kulüp Sürüşleri' ? 'KULÜP SÜRÜŞ & ETKİNLİK ROTALARI' : 'KİŞİSEL SÜRÜŞ & ETKİNLİK HARİTASI'}
+        selectedDestination={selectedDestination}
+        onSelectDestination={setSelectedDestination}
+      />
 
       <div className="flex gap-2">
         {['Tümü', 'Bekliyor', 'Onaylandı'].map(f => (

@@ -132,7 +132,10 @@ export default function Dashboard() {
 
     const title = `🏆 AYIN ÜYESİ: ${motmUser.nick.toUpperCase()}`;
     const endDateStr = getMotmEndDateStr(currentMonthStr, hideDay);
-    const existingAnn = announcements.find(a => a.title === title || (a.isMotm && a.motmMonth === currentMonthStr));
+    const existingAnn = announcements.find(a =>
+      (a.isMotm && a.motmMonth === currentMonthStr) ||
+      (a.title === title && (a.date || '').startsWith(currentMonthStr))
+    );
 
     // Mevcut Ayın Üyesi duyurusu eski formatta (Etkinlik veya bitiş tarihi eski) kaldıysa otomatik onar
     if (existingAnn && (existingAnn.isEvent !== false || existingAnn.date !== endDateStr || !existingAnn.isMotm)) {
