@@ -6,7 +6,7 @@ import { setDoc, doc, deleteDoc } from 'firebase/firestore';
 import toast from 'react-hot-toast';
 
 export default function Feedbacks() {
-  const { feedbacks, currentUser } = useApp();
+  const { feedbacks, currentUser, hasRole } = useApp();
   const [desc, setDesc] = useState('');
 
   const handleSubmit = async (e) => {
@@ -33,7 +33,9 @@ export default function Feedbacks() {
     try {
       await setDoc(doc(db, 'feedbacks', id.toString()), { status: 'Çözüldü' }, { merge: true });
       toast.success('Çözüldü olarak işaretlendi.');
-    } catch(err) {}
+    } catch (err) {
+      toast.error('Güncelleme başarısız: ' + (err.message || 'Bağlantı hatası'));
+    }
   };
   
   const handleDelete = async (id) => {
@@ -44,11 +46,13 @@ export default function Feedbacks() {
       try {
         await deleteDoc(doc(db, 'feedbacks', id.toString()));
         toast.success('Talep silindi.');
-      } catch (err) {}
+      } catch (err) {
+        toast.error('Silme başarısız: ' + (err.message || 'Bağlantı hatası'));
+      }
     }
   };
 
-  const isAdmin = (currentUser?.role || '').includes('Koç') || (currentUser?.role || '').includes('Başkan');
+  const isAdmin = hasRole(['Başkan', 'Koç']);
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">

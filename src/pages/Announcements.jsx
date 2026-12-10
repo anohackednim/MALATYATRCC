@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
-import { Megaphone, Plus, X, MapPin, Calendar, Edit3, CheckCircle2, XCircle, HelpCircle, Bell, Clock } from 'lucide-react';
+import { Megaphone, X, MapPin, Calendar, Edit3, CheckCircle2, XCircle, HelpCircle, Bell, Clock, MessageCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function Announcements() {
@@ -118,6 +118,19 @@ export default function Announcements() {
         + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
     }
     return new Date(dateStr).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  };
+
+  const handleShareWhatsApp = (ann) => {
+    const isEv = ann.isEvent !== false;
+    const lines = [
+      isEv ? `📅 *TRCC MALATYA ETKİNLİK DUYURUSU*` : `📢 *TRCC MALATYA DUYURU*`,
+      `📌 *${(ann.title || '').toUpperCase()}*`,
+      ann.date ? `🗓️ *Tarih:* ${formatDate(ann.date)}` : null,
+      ann.location ? `📍 *Buluşma Yeri:* ${ann.location}` : null,
+      ann.desc ? `\n${ann.desc}` : null,
+      `\n— TRCC MALATYA • BİRİMİZ HEPİMİZ 🏍️`,
+    ].filter(Boolean);
+    window.open(`https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -340,16 +353,25 @@ export default function Announcements() {
                             {ann.title}
                           </h3>
                         </div>
-                        {canPost && (
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button onClick={() => handleEdit(ann)} className="btn-ghost p-1.5 text-[#444] hover:text-[#efbc4b]">
-                              <Edit3 size={14} />
-                            </button>
-                            <button onClick={() => handleDelete(ann.id)} className="btn-ghost p-1.5 text-[#444] hover:text-[#e40615]">
-                              <X size={14} />
-                            </button>
-                          </div>
-                        )}
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            onClick={() => handleShareWhatsApp(ann)}
+                            className="btn-ghost p-1.5 text-[#16a34a] hover:bg-[#16a34a22]"
+                            title="WhatsApp'ta Paylaş"
+                          >
+                            <MessageCircle size={15} />
+                          </button>
+                          {canPost && (
+                            <>
+                              <button onClick={() => handleEdit(ann)} className="btn-ghost p-1.5 text-[#444] hover:text-[#efbc4b]">
+                                <Edit3 size={14} />
+                              </button>
+                              <button onClick={() => handleDelete(ann.id)} className="btn-ghost p-1.5 text-[#444] hover:text-[#e40615]">
+                                <X size={14} />
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </div>
 
                       {ann.desc && <p className="text-gray-300 text-sm mt-2 leading-relaxed whitespace-pre-wrap">{ann.desc}</p>}

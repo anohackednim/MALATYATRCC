@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Map, Plus, Check, X, Users } from 'lucide-react';
+import { Plus, Check, X, Users, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
 export default function KmManagement() {
-  const { users, rides, kmRequests, hasRole, currentUser, applyKmToUsers, deleteKmRequest, updateKmRequest, deleteRide, updateRide } = useApp();
+  const { users, rides, hasRole, currentUser, applyKmToUsers, deleteRide, updateRide } = useApp();
   const navigate = useNavigate();
   const [form, setForm] = useState({ participants: [], km: '', title: '', route: '' });
   const [editModal, setEditModal] = useState(null);
@@ -22,7 +22,16 @@ export default function KmManagement() {
   const clearAll = () => setForm(p => ({ ...p, participants: [] }));
 
   const isCaptain = hasRole(['Koç', 'Yol Kaptanı', 'Başkan']);
-  const isApprover = hasRole(['Koç', 'Başkan']);
+
+  if (!isCaptain) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+        <ShieldAlert size={48} className="text-[#e40615]" />
+        <div className="font-stencil text-white text-xl">YETKİSİZ ERİŞİM</div>
+        <div className="text-[#666] text-sm">KM Yönetimi sayfasına yalnızca Başkan, Koç ve Yol Kaptanı erişebilir.</div>
+      </div>
+    );
+  }
 
   const handleAddKm = async (e) => {
     e.preventDefault();
@@ -38,12 +47,6 @@ export default function KmManagement() {
       navigate('/rides', { state: { showStoryForRideId: rideId } });
     }, 1000);
   };
-
-
-
-
-
-  const pending = kmRequests.filter(r => r.status === 'Bekliyor').length;
 
   return (
     <div className="space-y-6">

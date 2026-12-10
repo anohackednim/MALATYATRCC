@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { ShieldAlert, Users, Bike, MapPin, ChevronRight, CheckCircle2, XCircle, HelpCircle, Megaphone, Plus, X, Calendar, Wallet, Wrench, TrendingUp, AlertTriangle, Trash2, Cloud, Sun, CloudRain, Snowflake, ScrollText, BookOpen, Crown } from 'lucide-react';
+import { ShieldAlert, Users, Bike, MapPin, ChevronRight, ChevronUp, ChevronDown, CheckCircle2, XCircle, HelpCircle, Megaphone, X, Calendar, Wallet, TrendingUp, Trash2, Cloud, Sun, CloudRain, Snowflake, ScrollText, BookOpen, Crown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GENEL_TUZUK_KURALLARI, IC_TUZUK_KURALLARI } from '../data/rulesData';
 
 
 export default function Dashboard() {
-  const { currentUser, users, meetings, treasury, rides, announcements, addAnnouncement, deleteAnnouncement, updateAnnouncement, hasRole, memberOfMonth, setMemberOfMonth, updateMemberOfMonth, kmRequests } = useApp();
+  const { currentUser, users, meetings, treasury, rides, announcements, addAnnouncement, deleteAnnouncement, updateAnnouncement, hasRole, memberOfMonth, updateMemberOfMonth, kmRequests } = useApp();
   const [showAllExpenses, setShowAllExpenses] = useState(false);
   const [showExpenseArchive, setShowExpenseArchive] = useState(false);
   const [selectedUserForRides, setSelectedUserForRides] = useState(null);
@@ -19,15 +19,7 @@ export default function Dashboard() {
 
   const [randomGenelRule, setRandomGenelRule] = useState(null);
   const [randomIcRule, setRandomIcRule] = useState(null);
-  
-  // Ayın Üyesi State
-  const [motmUserId, setMotmUserId] = useState('');
-  const [motmReason, setMotmReason] = useState('');
-  const [motmRevealDay, setMotmRevealDay] = useState('15');
-  const [motmHideDay, setMotmHideDay] = useState('25');
-  const [motmSaving, setMotmSaving] = useState(false);
   const currentMonthStr = new Date().toISOString().substring(0, 7);
-  const isMotmSelectable = isPresident;
 
   const [weather, setWeather] = useState(null);
 
@@ -139,7 +131,6 @@ export default function Dashboard() {
   }, [memberOfMonth, users, announcements, currentMonthStr, isPresident]);
 
   // Aktif duyurular: tarihi bugün/geçmiş olmayan, tam datetime karşılaştırması ile
-  const nowISO = new Date().toISOString();
   const activeAnnouncements = announcements.filter(a => {
     if (a.targetRole && !hasRole([a.targetRole])) return false;
     // Tarihi varsa: etkinlik/duyuru saatiyle birlikte geçtiyse gösterme
@@ -150,7 +141,8 @@ export default function Dashboard() {
     }
     return true;
   });
-  const hasNewAnnouncements = activeAnnouncements.some(a => Date.now() - a.id < 3 * 24 * 60 * 60 * 1000);
+  const lastSeenAnnId = Number(localStorage.getItem('trcc_seen_ann_id') || '0');
+  const hasNewAnnouncements = activeAnnouncements.some(a => Number(a.id || 0) > lastSeenAnnId);
 
   const stats = useMemo(() => ({
     activeUsers: users.filter(u => u.status === 'Aktif').length,
@@ -561,7 +553,7 @@ export default function Dashboard() {
                 <div className="text-center text-[#555] text-sm">Şu an için aktif bir duyuru bulunmuyor.</div>
               ) : (
                 activeAnnouncements.map(ann => {
-                  const isNew = Date.now() - ann.id < 3 * 24 * 60 * 60 * 1000;
+                  const isNew = Number(ann.id || 0) > lastSeenAnnId;
                   const myStatus = ann.attendance?.[currentUser.id];
                   
                   // Katılım listelerini hesapla
@@ -853,9 +845,11 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
     });
   });
 
-  // Münferit onaylı KM talepleri:
+  // Münferit onaylı KM talepleri (rides ile zaten bağlı olanları tekrar sayma):
+  const rideIdSet = new Set(userRides.map(r => String(r.id)));
   const userKmRequests = (kmRequests || []).filter(k => {
     if (k.status !== 'Onaylandı') return false;
+    if (k.linkedRideId && rideIdSet.has(String(k.linkedRideId))) return false;
     const reqUserId = k.userId ? String(k.userId) : null;
     const reqNick = k.nick ? k.nick.toLowerCase() : '';
     if (uId && reqUserId === uId) return true;
@@ -864,10 +858,20 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
     return false;
   });
 
-  // Profilindeki eski kaydedilmiş sürüş geçmişi (varsa)
-  const legacyHistory = user.rideHistory || [];
-
-  const totalEntries = userRides.length + userKmRequests.length + legacyHistory.length;
+  // Profilindeki diğer kayıtlar (sürüş/kmRequest ile zaten listelenenleri hariç tut)
+  const kmReqIdSet = new Set(userKmRequests.map(k => String(k.id)));
+  const legacyHistory = (user.rideHistory || []).filter(h => {
+    const hid = String(h.id || '');
+    if (hid.startsWith('r_')) {
+      const parts = hid.split('_');
+      if (parts[1] && rideIdSet.has(parts[1])) return false;
+    }
+    if (hid.startsWith('kmreq_')) {
+      const reqPart = hid.replace('kmreq_', '');
+      if (kmReqIdSet.has(reqPart)) return false;
+    }
+    return true;
+  });
 
   return (
     <div className="modal-overlay" onClick={onClose} style={{ zIndex: 9999 }}>
@@ -939,7 +943,7 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
               {userKmRequests.map((req, idx) => (
                 <div key={req.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between">
                   <div>
-                    <div className="text-white text-xs font-semibold">{req.desc || 'Bireysel Sürüş KM'}</div>
+                    <div className="text-white text-xs font-semibold">{req.description || req.desc || 'Bireysel Sürüş KM'}</div>
                     <div className="text-[10px] text-[#666] mt-0.5">{req.date}</div>
                   </div>
                   <div className="font-stencil text-xs text-[#16a34a] bg-[#16a34a15] px-2.5 py-1 rounded-lg border border-[#16a34a33]">

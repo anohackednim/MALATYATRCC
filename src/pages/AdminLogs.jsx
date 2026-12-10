@@ -1,9 +1,20 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { RotateCcw, AlertTriangle, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { RotateCcw, ShieldAlert, CheckCircle2 } from 'lucide-react';
 
 export default function AdminLogs() {
-  const { adminLogs, rollbackAdminLog } = useApp();
+  const { adminLogs, rollbackAdminLog, hasRole } = useApp();
+  const canAccess = hasRole(['Başkan', 'Koç']);
+
+  if (!canAccess) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+        <ShieldAlert size={48} className="text-[#e40615]" />
+        <div className="font-stencil text-white text-xl">YETKİSİZ ERİŞİM</div>
+        <div className="text-[#666] text-sm">İşlem loglarına yalnızca Başkan ve Koç erişebilir.</div>
+      </div>
+    );
+  }
 
   return (
     <div className="animate-fade-in max-w-4xl mx-auto">

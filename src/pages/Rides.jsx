@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
-import { MapPin, Check, Users, X, ChevronDown, ChevronUp, Download, Camera, Share2, Edit2, Trash2 } from 'lucide-react';
+import { MapPin, Check, Users, X, Camera, Share2, Edit2, Trash2, MessageCircle } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import html2canvas from 'html2canvas';
@@ -119,6 +119,20 @@ function RideDetailModal({ ride, users, currentUser, onClose, isApprover, onAppr
     }
   };
 
+  const handleShareWhatsApp = () => {
+    const names = participants.map((u) => u.nick).join(', ');
+    const lines = [
+      `🏍️ *TRCC MALATYA SÜRÜŞ KAYDI*`,
+      `📌 *${(ride.title || '').toUpperCase()}*`,
+      ride.route ? `🛣️ *Rota:* ${ride.route}` : null,
+      ride.date ? `📅 *Tarih:* ${ride.date}` : null,
+      `⚡ *Mesafe:* +${ride.km} KM`,
+      names ? `👥 *Katılımcılar (${participants.length}):* ${names}` : null,
+      `\n— TRCC MALATYA • BİRİMİZ HEPİMİZ 🏁`,
+    ].filter(Boolean);
+    window.open(`https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
+  };
+
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal flex flex-col" onClick={e => e.stopPropagation()} style={{ maxWidth: 520, maxHeight: '90vh' }}>
@@ -157,8 +171,11 @@ function RideDetailModal({ ride, users, currentUser, onClose, isApprover, onAppr
           </div>
         </div>
         
-        {/* İşlem Butonları (Düzenle, Sil, Yayınla) */}
+        {/* İşlem Butonları (WhatsApp, Düzenle, Sil, Yayınla) */}
         <div className="shrink-0 pt-4 mt-4 border-t border-[#222] flex flex-wrap justify-end gap-2">
+           <button onClick={handleShareWhatsApp} className="btn-outline border-[#16a34a55] text-[#4ade80] hover:bg-[#16a34a] hover:text-white flex items-center gap-1 mr-auto">
+              <MessageCircle size={15} /> WhatsApp
+           </button>
            {ride.status === 'Bekliyor' && isApprover && (
               <button onClick={() => { onApprove(ride.id); onClose(); }} className="btn-green flex items-center gap-1">
                 <Check size={16} /> Yayınla

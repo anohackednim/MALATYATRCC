@@ -3,6 +3,7 @@ import { useApp, ROLES } from '../context/AppContext';
 import { Search, UserPlus, Trash2, Edit3, X, Check, ShieldOff, ShieldCheck, Bike, Phone, Droplets, AlertCircle, MapPin, TrendingUp, ChevronDown, ChevronUp, Archive } from 'lucide-react';
 import toast from 'react-hot-toast';
 import EditUserModal from '../components/EditUserModal';
+import DigitalIdCardModal from '../components/DigitalIdCardModal';
 
 // ── Silme Seçenekleri Modalı (Kalıcı Sil / Arşivle) ──
 function DeleteMemberModal({ user, onClose, onConfirm }) {
@@ -233,6 +234,7 @@ export default function Members() {
   const [addModal, setAddModal] = useState(false);
   const [editModal, setEditModal] = useState(null);
   const [deleteModal, setDeleteModal] = useState(null);
+  const [storyCardUser, setStoryCardUser] = useState(null);
 
   const isCoach = hasRole(['Koç', 'Başkan']);
   const canSuspend = hasRole(['Başkan', 'Disiplin', 'Koç']);
@@ -257,16 +259,17 @@ export default function Members() {
   const getRoleRank = (roleStr) => {
     if (!roleStr) return 99;
     if (roleStr.includes('Başkan')) return 1;
-    if (roleStr.includes('Koç')) return 2;
-    if (roleStr.includes('Yol Kaptanı')) return 3;
-    if (roleStr.includes('Koordinatör')) return 4;
-    if (roleStr.includes('Sayman')) return 5;
-    if (roleStr.includes('Disiplin')) return 6;
-    if (roleStr.includes('Onursal Üye')) return 7;
-    if (roleStr.includes('YTR')) return 8;
-    if (roleStr.includes('Genç Riders')) return 9;
-    if (roleStr.includes('Prospect')) return 10;
-    if (roleStr.includes('Hangaround')) return 11;
+    if (roleStr.includes('AR-GE')) return 2;
+    if (roleStr.includes('Koç')) return 3;
+    if (roleStr.includes('Yol Kaptanı')) return 4;
+    if (roleStr.includes('Koordinatör')) return 5;
+    if (roleStr.includes('Sayman')) return 6;
+    if (roleStr.includes('Disiplin')) return 7;
+    if (roleStr.includes('Onursal Üye')) return 8;
+    if (roleStr.includes('YTR')) return 9;
+    if (roleStr.includes('Genç Riders')) return 10;
+    if (roleStr.includes('Prospect')) return 11;
+    if (roleStr.includes('Hangaround')) return 12;
     return 20;
   };
 
@@ -351,6 +354,7 @@ export default function Members() {
               onDelete={() => setDeleteModal(user)}
               onSuspend={() => handleSuspend(user)}
               onKm={() => setKmModal(user)}
+              onStoryCard={() => setStoryCardUser(user)}
             />
           );
         })}
@@ -363,16 +367,18 @@ export default function Members() {
       {addModal && <AddUserModal onClose={() => setAddModal(false)} />}
       {editModal && <EditUserModal user={editModal} onClose={() => setEditModal(null)} />}
       {deleteModal && <DeleteMemberModal user={deleteModal} onClose={() => setDeleteModal(null)} onConfirm={handleDeleteConfirm} />}
+      {storyCardUser && <DigitalIdCardModal user={storyCardUser} onClose={() => setStoryCardUser(null)} />}
     </div>
   );
 }
 
 // ── Premium Üye Kartı Bileşeni ─────────────────────────────────────────────
-function MemberCard({ user, isMe, roles, isOnline, isCoach, canSuspend, onEdit, onDelete, onSuspend, onKm }) {
+function MemberCard({ user, isMe, roles, isOnline, isCoach, canSuspend, onEdit, onDelete, onSuspend, onKm, onStoryCard }) {
   const [expanded, setExpanded] = useState(false);
 
   const roleColors = {
     'Başkan': 'bg-gradient-to-r from-[#f5ca68] to-[#efbc4b] text-black font-extrabold shadow-[0_0_12px_rgba(239,188,75,0.4)]',
+    'AR-GE': 'bg-gradient-to-r from-[#f5ca68] to-[#efbc4b] text-black font-extrabold shadow-[0_0_12px_rgba(239,188,75,0.4)]',
     'Koç': 'bg-gradient-to-r from-[#f5ca68] to-[#efbc4b] text-black font-extrabold shadow-[0_0_12px_rgba(239,188,75,0.4)]',
     'Yol Kaptanı': 'bg-[#efbc4b22] text-[#efbc4b] border border-[#efbc4b55]',
     'Koordinatör': 'bg-[#efbc4b22] text-[#efbc4b] border border-[#efbc4b55]',
@@ -398,9 +404,13 @@ function MemberCard({ user, isMe, roles, isOnline, isCoach, canSuspend, onEdit, 
       <div className="bg-[#0d0d0d] p-4">
         <div className="flex items-start gap-3">
           
-          {/* Avatar */}
-          <div className="relative flex-shrink-0">
-            <div className={`w-14 h-14 rounded-xl overflow-hidden flex items-center justify-center font-stencil text-xl border-2 ${
+          {/* Avatar (Tıklayınca Instagram Story Kartı açılır) */}
+          <div
+            className="relative flex-shrink-0 cursor-pointer group"
+            onClick={onStoryCard}
+            title="Instagram Story Kartını Görüntüle"
+          >
+            <div className={`w-14 h-14 rounded-xl overflow-hidden flex items-center justify-center font-stencil text-xl border-2 transition-all group-hover:border-[#efbc4b] ${
               isMe ? 'border-[#efbc4b] bg-[#efbc4b15]' : 'border-[#222] bg-[#1a1a1a]'
             }`}>
               {user.avatar ? (
@@ -415,8 +425,12 @@ function MemberCard({ user, isMe, roles, isOnline, isCoach, canSuspend, onEdit, 
             }`} />
           </div>
 
-          {/* İsim ve Bilgiler */}
-          <div className="flex-1 min-w-0">
+          {/* İsim ve Bilgiler (Tıklayınca Instagram Story Kartı açılır) */}
+          <div
+            className="flex-1 min-w-0 cursor-pointer"
+            onClick={onStoryCard}
+            title="Instagram Story Kartını Görüntüle"
+          >
             <div className="flex items-center gap-2 mb-1">
               <span className={`font-stencil text-base leading-tight ${
                 isMe ? 'text-[#efbc4b]' : user.status === 'Askıda' ? 'text-[#e40615]' : 'text-white'

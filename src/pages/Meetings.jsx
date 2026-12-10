@@ -11,7 +11,7 @@ export default function Meetings() {
   const [attendance, setAttendance] = useState({});
   const [expandedMeeting, setExpandedMeeting] = useState(null);
 
-  const canManage = hasRole(['Koordinatör', 'Başkan']);
+  const canManage = hasRole(['Koordinatör', 'Başkan', 'Koç']);
   const activeUsers = users.filter(u => u.status === 'Aktif');
 
   const setStatus = (userId, status) => {

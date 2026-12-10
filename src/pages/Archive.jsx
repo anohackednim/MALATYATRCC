@@ -170,7 +170,7 @@ export default function Archive() {
       </div>
 
       <div className="flex border-b border-[#222] gap-4 md:gap-6 overflow-x-auto whitespace-nowrap custom-scrollbar scroll-smooth pb-1 -mx-2 px-2">
-        {['Etkinlikler', 'Duyurular', 'Toplantılar', 'Ayın Üyesi', 'Misafirler', 'Eski Üyeler', 'Yıllık Rapor'].map(tab => (
+        {['Etkinlikler', 'Duyurular', 'Toplantılar', 'Ayın Üyesi', 'Kardeşlik Köprüsü', 'Eski Üyeler', 'Yıllık Rapor'].map(tab => (
           <button 
             key={tab}
             onClick={() => setActiveTab(tab)} 
@@ -299,7 +299,7 @@ export default function Archive() {
           })()
         )}
 
-        {activeTab === 'Misafirler' && (
+        {activeTab === 'Kardeşlik Köprüsü' && (
           <Guests />
         )}
 

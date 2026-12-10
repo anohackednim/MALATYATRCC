@@ -19,13 +19,11 @@ export default function PWAInstallPrompt() {
       return;
     }
 
-    // Sadece ilk girişte çıkması için bayrağı işaretle
-    localStorage.setItem('pwa_prompt_shown', 'true');
-
     const handleBeforeInstallPrompt = (e) => {
       e.preventDefault();
       setDeferredPrompt(e);
       setIsReady(true);
+      localStorage.setItem('pwa_prompt_shown', 'true');
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -35,6 +33,7 @@ export default function PWAInstallPrompt() {
     if (isIosDevice) {
       setIsIOS(true);
       setIsReady(true);
+      localStorage.setItem('pwa_prompt_shown', 'true');
     }
 
     return () => {
@@ -54,6 +53,7 @@ export default function PWAInstallPrompt() {
   };
 
   const handleDismiss = () => {
+    localStorage.setItem('pwa_prompt_shown', 'true');
     setIsReady(false);
   };
 

@@ -35,11 +35,15 @@ export default function Birthdays() {
 
   const upcomingBirthdays = users
     .filter(u => u.status === 'Aktif' && u.birthDate)
-    .map(u => ({
-      ...u,
-      daysLeft: getDaysUntilBirthday(u.birthDate),
-      ageToTurn: getAge(u.birthDate) + 1
-    }))
+    .map(u => {
+      const daysLeft = getDaysUntilBirthday(u.birthDate);
+      const currentAge = getAge(u.birthDate);
+      return {
+        ...u,
+        daysLeft,
+        ageToTurn: daysLeft === 0 ? currentAge : currentAge + 1
+      };
+    })
     .sort((a, b) => a.daysLeft - b.daysLeft);
 
   return (
@@ -58,7 +62,7 @@ export default function Birthdays() {
             <div className="text-[#444] font-stencil">Kayıtlı doğum tarihi bulunmuyor.</div>
           </div>
         ) : (
-          upcomingBirthdays.map((u, idx) => {
+          upcomingBirthdays.map((u) => {
             const isToday = u.daysLeft === 0;
             const isSoon = u.daysLeft > 0 && u.daysLeft <= 7;
             

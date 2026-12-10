@@ -158,6 +158,19 @@ export default function Treasury() {
 
   const canManage = hasRole(['Başkan', 'Sayman']);
 
+  const debtors = useMemo(() => users.filter(u => (u.debt || 0) > 0), [users]);
+  const receivers = useMemo(() => users.filter(u => (u.receivable || 0) > 0), [users]);
+  const totalDebt = useMemo(() => debtors.reduce((s, u) => s + (u.debt || 0), 0), [debtors]);
+  const totalReceivable = useMemo(() => receivers.reduce((s, u) => s + (u.receivable || 0), 0), [receivers]);
+  const income = useMemo(() => 
+    (treasury.transactions || []).filter(t => t.type === 'Gelir').reduce((s, t) => s + Number(t.amount || 0), 0),
+    [treasury.transactions]
+  );
+  const expense = useMemo(() => 
+    (treasury.transactions || []).filter(t => t.type === 'Gider').reduce((s, t) => s + Number(t.amount || 0), 0),
+    [treasury.transactions]
+  );
+
   if (!canManage) {
     return (
       <div className="space-y-6 fade-in">
@@ -207,26 +220,17 @@ export default function Treasury() {
     );
   }
 
-  const handleAdd = (e) => {
+  const handleAdd = async (e) => {
     e.preventDefault();
     if (!form.amount || !form.description) { toast.error('Tutar ve açıklama zorunlu.'); return; }
-    addTransaction(form.type, form.amount, form.description);
-    toast.success(`${form.type} işlemi eklendi.`);
-    setForm(p => ({ ...p, amount: '', description: '' }));
+    try {
+      await addTransaction(form.type, form.amount, form.description);
+      toast.success(`${form.type} işlemi eklendi.`);
+      setForm(p => ({ ...p, amount: '', description: '' }));
+    } catch (err) {
+      toast.error('İşlem eklenemedi: ' + (err.message || 'Bağlantı hatası'));
+    }
   };
-
-  const debtors = useMemo(() => users.filter(u => (u.debt || 0) > 0), [users]);
-  const receivers = useMemo(() => users.filter(u => (u.receivable || 0) > 0), [users]);
-  const totalDebt = useMemo(() => debtors.reduce((s, u) => s + (u.debt || 0), 0), [debtors]);
-  const totalReceivable = useMemo(() => receivers.reduce((s, u) => s + (u.receivable || 0), 0), [receivers]);
-  const income = useMemo(() => 
-    (treasury.transactions || []).filter(t => t.type === 'Gelir').reduce((s, t) => s + Number(t.amount || 0), 0),
-    [treasury.transactions]
-  );
-  const expense = useMemo(() => 
-    (treasury.transactions || []).filter(t => t.type === 'Gider').reduce((s, t) => s + Number(t.amount || 0), 0),
-    [treasury.transactions]
-  );
 
   return (
     <div className="space-y-6">
@@ -319,6 +323,7 @@ export default function Treasury() {
                     <div>
                       <div className="font-stencil text-sm text-white">{u.nick}</div>
                       <div className="text-[#444] text-xs">{u.name}</div>
+                      {u.debtDesc && <div className="text-[#e40615] text-[10px] mt-1">{u.debtDesc}</div>}
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="font-stencil text-[#e40615]">{(u.debt || 0).toLocaleString('tr-TR')} ₺</span>

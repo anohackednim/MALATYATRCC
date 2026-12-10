@@ -1,12 +1,16 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Bell, RefreshCw, X, Smartphone } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getToken } from 'firebase/messaging';
+import { doc, setDoc, arrayUnion } from 'firebase/firestore';
+import { db, FCM_VAPID_KEY, getFirebaseMessaging } from '../config/firebase';
+import { useApp } from '../context/AppContext';
 
 // ─────────────────────────────────────────────────────────────────────
 // Yerel bildirim gönderici (Service Worker üzerinden)
 // Bu fonksiyon app genelinden çağrılabilir (window'a bağlıyoruz)
 // ─────────────────────────────────────────────────────────────────────
-export async function sendLocalNotification({ title, body, url = '/' }) {
+export async function sendLocalNotification({ title, body, url = '/', tag }) {
   try {
     if (typeof window === 'undefined') return;
     if (!('serviceWorker' in navigator)) return;
@@ -17,7 +21,7 @@ export async function sendLocalNotification({ title, body, url = '/' }) {
     if (reg && reg.active) {
       reg.active.postMessage({
         type: 'SHOW_LOCAL_NOTIFICATION',
-        payload: { title, body, url, icon: '/logo-malatya.png' }
+        payload: { title, body, url, icon: '/logo-malatya.png', tag: tag || ('trcc-' + Date.now()) }
       });
     }
   } catch (err) {
@@ -32,8 +36,8 @@ if (typeof window !== 'undefined') {
 
 // ─────────────────────────────────────────────────────────────────────
 export default function PWANotificationManager() {
+  const { currentUser } = useApp();
   const [updateAvailable, setUpdateAvailable] = useState(false);
-  const [registration, setRegistration] = useState(null);
   const [showNotificationPrompt, setShowNotificationPrompt] = useState(false);
   const [permissionState, setPermissionState] = useState(() => {
     if (typeof window === 'undefined') return 'unsupported';
@@ -41,6 +45,43 @@ export default function PWANotificationManager() {
   });
   const [isUpdating, setIsUpdating] = useState(false);
   const registrationRef = useRef(null);
+  const registeredTokenRef = useRef(null);
+
+  // Kullanıcının cihaz FCM Push token'ını alıp Firestore'a kaydet (kilitli ekran bildirimleri için)
+  const syncFcmToken = useCallback(async (user) => {
+    try {
+      if (!user || (!user.docId && !user.id)) return;
+      if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) return;
+      if (Notification.permission !== 'granted') return;
+
+      const messaging = await getFirebaseMessaging();
+      if (!messaging) return;
+
+      const reg = await navigator.serviceWorker.ready;
+      if (!reg) return;
+
+      const token = await getToken(messaging, {
+        vapidKey: FCM_VAPID_KEY,
+        serviceWorkerRegistration: reg,
+      });
+
+      if (!token) return;
+      const docId = (user.docId || user.id).toString();
+      const cacheKey = `${docId}:${token}`;
+      if (registeredTokenRef.current === cacheKey) return;
+
+      await setDoc(doc(db, 'users', docId), { fcmTokens: arrayUnion(token) }, { merge: true });
+      registeredTokenRef.current = cacheKey;
+    } catch (err) {
+      console.warn('FCM token kaydı atlandı:', err?.message || err);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (currentUser && permissionState === 'granted') {
+      syncFcmToken(currentUser);
+    }
+  }, [currentUser, permissionState, syncFcmToken]);
 
   const isIOS = typeof navigator !== 'undefined' &&
     /iPad|iPhone|iPod/.test(navigator.userAgent) &&
@@ -70,7 +111,6 @@ export default function PWANotificationManager() {
 
     navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
       .then((reg) => {
-        setRegistration(reg);
         registrationRef.current = reg;
 
         // Hemen güncelleme kontrolü yap
@@ -156,6 +196,9 @@ export default function PWANotificationManager() {
 
       if (perm === 'granted') {
         toast.success('🔔 Bildirimler başarıyla aktifleştirildi!');
+        if (currentUser) {
+          syncFcmToken(currentUser);
+        }
         // Test bildirimi
         setTimeout(() => {
           sendLocalNotification({
@@ -171,7 +214,7 @@ export default function PWANotificationManager() {
       console.error('Bildirim izni alınırken hata:', err);
       toast.error('Bildirim izni alınamadı.');
     }
-  }, []);
+  }, [currentUser, syncFcmToken]);
 
   const handleDismissPrompt = useCallback(() => {
     setShowNotificationPrompt(false);

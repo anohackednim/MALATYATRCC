@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { db } from '../config/firebase';
-import { collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, writeBatch } from 'firebase/firestore';
+import { collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDoc, writeBatch, query, orderBy, limit } from 'firebase/firestore';
 import toast from 'react-hot-toast';
 
 const AppContext = createContext();
@@ -12,8 +12,18 @@ const cleanData = (obj) => {
   return JSON.parse(JSON.stringify(obj));
 };
 
+// Kullanıcı objesini Firestore'a yazarken geçici docId alanını temizle:
+const sanitizeUser = (obj) => {
+  if (!obj) return obj;
+  const { docId: _docId, ...rest } = obj;
+  return cleanData(rest);
+};
+
+const getUserDocId = (u, fallbackId) => (u?.docId || u?.id || fallbackId).toString();
+
 export const ROLES = {
   Başkan: { label: 'Başkan', color: '#efbc4b', level: 10 },
+  'AR-GE': { label: 'AR-GE', color: '#efbc4b', level: 10 },
   Koç: { label: 'Koç', color: '#efbc4b', level: 9 },
   'Yol Kaptanı': { label: 'Yol Kaptanı', color: '#efbc4b', level: 8 },
   Koordinatör: { label: 'Koordinatör', color: '#efbc4b', level: 8 },
@@ -29,8 +39,13 @@ export const ROLES = {
 export const AppProvider = ({ children }) => {
   const [users, setUsers] = useState([]);
   const [currentUser, setCurrentUser] = useState(() => {
-    const saved = localStorage.getItem('trcc_currentUser');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem('trcc_currentUser');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      localStorage.removeItem('trcc_currentUser');
+      return null;
+    }
   });
   const [meetings, setMeetings] = useState([]);
   const [treasury, setTreasury] = useState({ balance: 0, transactions: [] });
@@ -41,8 +56,72 @@ export const AppProvider = ({ children }) => {
   const [memberOfMonth, setMemberOfMonthState] = useState(null);
   const [guests, setGuests] = useState([]);
   const [yearlyArchives, setYearlyArchives] = useState([]);
+  const [yearlyArchivesLoaded, setYearlyArchivesLoaded] = useState(false);
   const [archivedUsers, setArchivedUsers] = useState([]);
   const [adminLogs, setAdminLogs] = useState([]);
+
+  const notifInitializedRef = useRef(false);
+  const seenNotifIdsRef = useRef(new Set());
+  const currentUserRef = useRef(currentUser);
+  const usersRef = useRef(users);
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
+  useEffect(() => {
+    usersRef.current = users;
+  }, [users]);
+
+  // Tüm cihazlara (açık PWA + kilitli/kapalı telefonlara FCM Push) canlı bildirim yayınla
+  const broadcastNotification = async ({ title, body, url = '/', targetRoles = null, excludeUserId = null }) => {
+    try {
+      const id = Date.now();
+      const tag = `trcc-live-${id}`;
+      const payload = cleanData({
+        id,
+        title,
+        body,
+        url,
+        tag,
+        targetRoles: targetRoles || null,
+        excludeUserId: excludeUserId ? String(excludeUserId) : null,
+        createdAt: new Date().toISOString(),
+      });
+      await setDoc(doc(db, 'notifications', id.toString()), payload);
+
+      // Kilitli / kapalı telefonlar için Netlify FCM Push Function'ını tetikle
+      const allUsers = usersRef.current || [];
+      const targetTokens = [];
+      allUsers.forEach((u) => {
+        if (!Array.isArray(u.fcmTokens) || u.fcmTokens.length === 0) return;
+        if (excludeUserId && String(u.id) === String(excludeUserId)) return;
+        if (Array.isArray(targetRoles) && targetRoles.length > 0) {
+          const uRoles = (u.role || '').split(',').map((r) => r.trim());
+          const isArgeAndPresident = uRoles.includes('AR-GE') && targetRoles.includes('Başkan');
+          const allowed = isArgeAndPresident || targetRoles.some((r) => uRoles.includes(r));
+          if (!allowed) return;
+        }
+        u.fcmTokens.forEach((t) => {
+          if (t) targetTokens.push(t);
+        });
+      });
+
+      if (targetTokens.length > 0) {
+        fetch('/.netlify/functions/send-push', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tokens: targetTokens,
+            title,
+            body,
+            url,
+            tag,
+          }),
+        }).catch(() => {});
+      }
+    } catch (err) {
+      console.warn('Bildirim yayını hatası:', err.message);
+    }
+  };
 
   // Firestore dinleyicileri
   useEffect(() => {
@@ -95,10 +174,58 @@ export const AppProvider = ({ children }) => {
     });
     const unsubYearly = onSnapshot(collection(db, 'yearlyArchives'), snap => {
       setYearlyArchives(snap.docs.map(d => ({ ...d.data(), docId: d.id, year: d.id })));
+      setYearlyArchivesLoaded(true);
     });
+    const unsubNotifs = onSnapshot(
+      query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(15)),
+      snap => {
+        // İlk yüklemede eski bildirimleri işaretle, ekrana yağdırma
+        if (!notifInitializedRef.current) {
+          snap.docs.forEach(d => seenNotifIdsRef.current.add(d.id));
+          notifInitializedRef.current = true;
+          return;
+        }
+
+        const activeUser = currentUserRef.current;
+        if (!activeUser) return;
+
+        snap.docChanges().forEach(change => {
+          if (change.type !== 'added') return;
+          const docId = change.doc.id;
+          if (seenNotifIdsRef.current.has(docId)) return;
+          seenNotifIdsRef.current.add(docId);
+
+          const notif = change.doc.data();
+          if (!notif || !notif.title) return;
+
+          // İşlemi yapan kişinin kendi cihazına tekrar düşmesini engelle
+          if (notif.excludeUserId && String(notif.excludeUserId) === String(activeUser.id)) return;
+
+          // Rol kısıtlı bildirimse (ör: Kasa) sadece yetkili rollere göster
+          if (Array.isArray(notif.targetRoles) && notif.targetRoles.length > 0) {
+            const uRoles = (activeUser.role || '').split(',').map(r => r.trim());
+            const isArgeAndPresidentAllowed = uRoles.includes('AR-GE') && notif.targetRoles.includes('Başkan');
+            const allowed = isArgeAndPresidentAllowed || notif.targetRoles.some(r => uRoles.includes(r));
+            if (!allowed) return;
+          }
+
+          // PWA / Cihaz sistem bildirimi gönder (izin verilmişse)
+          try {
+            if (typeof window !== 'undefined' && typeof window.__trccNotify === 'function') {
+              window.__trccNotify({
+                title: notif.title,
+                body: notif.body || '',
+                url: notif.url || '/',
+                tag: notif.tag || `trcc-live-${docId}`
+              });
+            }
+          } catch (_) {}
+        });
+      }
+    );
 
     return () => {
-      unsubUsers(); unsubRides(); unsubMeetings(); unsubAnn(); unsubKmReq(); unsubTreasury(); unsubMotm(); unsubFeedbacks(); unsubArchived(); unsubAdminLogs(); unsubGuests(); unsubYearly();
+      unsubUsers(); unsubRides(); unsubMeetings(); unsubAnn(); unsubKmReq(); unsubTreasury(); unsubMotm(); unsubFeedbacks(); unsubArchived(); unsubAdminLogs(); unsubGuests(); unsubYearly(); unsubNotifs();
     };
   }, []);
 
@@ -182,6 +309,15 @@ export const AppProvider = ({ children }) => {
     await setDoc(doc(db, 'users', docId), cleanData(updated));
     setCurrentUser(updated);
     localStorage.setItem('trcc_currentUser', JSON.stringify(updated));
+
+    // Diğer tüm çevrimiçi/bildirim izni açık üyelere giriş bildirimi gönder
+    broadcastNotification({
+      title: '🏍️ TRCC Malatya • Giriş Bildirimi',
+      body: `${(user.nick || 'Bir üye').toUpperCase()} panele giriş yaptı.`,
+      url: '/',
+      excludeUserId: user.id
+    });
+
     return { success: true };
   };
   const logout = async () => {
@@ -223,6 +359,8 @@ export const AppProvider = ({ children }) => {
   const hasRole = (allowedRoles) => {
     if (!currentUser) return false;
     const userRoles = (currentUser.role || '').split(',').map(r => r.trim());
+    // AR-GE görevi, Başkan'ın sahip olduğu tüm yetki ve görevlere sahiptir
+    if (userRoles.includes('AR-GE') && allowedRoles.includes('Başkan')) return true;
     return allowedRoles.some(r => userRoles.includes(r));
   };
 
@@ -230,6 +368,12 @@ export const AppProvider = ({ children }) => {
   const addUser = async (userData) => {
     const newUser = cleanData({ ...userData, id: Date.now(), password: '123456', totalKm: 0, rideHistory: [], debt: 0 });
     await setDoc(doc(db, 'users', newUser.id.toString()), newUser);
+    broadcastNotification({
+      title: '👤 Yeni Kulüp Üyesi',
+      body: `${(newUser.nick || 'Yeni üye').toUpperCase()} (${newUser.role || 'YTR'}) ailemize katıldı!`,
+      url: '/members',
+      excludeUserId: currentUser?.id
+    });
     return newUser;
   };
   const updateUser = async (userObj, data) => {
@@ -294,6 +438,9 @@ export const AppProvider = ({ children }) => {
 
     const batch = writeBatch(db);
     batch.set(doc(db, log.targetCollection, log.targetId.toString()), cleanData(log.previousState));
+    if (log.actionType === 'KULLANICI_ARŞİVLE') {
+      batch.delete(doc(db, 'archivedUsers', log.targetId.toString()));
+    }
     batch.update(doc(db, 'adminLogs', logId.toString()), { rolledBack: true });
     await batch.commit();
     toast.success('İşlem başarıyla geri alındı!');
@@ -331,13 +478,19 @@ export const AppProvider = ({ children }) => {
       };
     });
     
-    updatedUsers.forEach(u => batch.set(doc(db, 'users', u.id.toString()), u));
+    updatedUsers.forEach(u => batch.set(doc(db, 'users', getUserDocId(u)), sanitizeUser(u)));
     
     const records = users.filter(u => u.status === 'Aktif').map(u => ({ userId: u.id, nick: u.nick, status: attendanceMap[u.id] || 'Yok' }));
     const meetingId = Date.now();
     batch.set(doc(db, 'meetings', meetingId.toString()), { id: meetingId, date, records });
     
     await batch.commit();
+    broadcastNotification({
+      title: '📋 Toplantı Yoklaması İşlendi',
+      body: `${date} tarihli kulüp toplantısı yoklaması kaydedildi ve KM puanları güncellendi.`,
+      url: '/meetings',
+      excludeUserId: currentUser?.id
+    });
   };
   const deleteMeeting = async (meetingId) => {
     const meeting = meetings.find(m => m.id === meetingId);
@@ -351,11 +504,11 @@ export const AppProvider = ({ children }) => {
       let kmToRevert = record.status === 'Geldi' ? -50 : 100;
       const updatedHistory = (user.rideHistory || []).filter(h => !h.id.toString().startsWith(`m_`) || !h.title.includes(meeting.date));
       
-      batch.set(doc(db, 'users', user.id.toString()), {
+      batch.set(doc(db, 'users', getUserDocId(user)), sanitizeUser({
         ...user,
         totalKm: Number(user.totalKm || 0) + Number(kmToRevert),
         rideHistory: updatedHistory,
-      });
+      }));
     });
     
     batch.delete(doc(db, 'meetings', meetingId.toString()));
@@ -366,6 +519,12 @@ export const AppProvider = ({ children }) => {
   const addRide = async (rideData) => {
     const newRide = { ...rideData, id: Date.now(), status: 'Bekliyor', createdAt: new Date().toISOString() };
     await setDoc(doc(db, 'rides', newRide.id.toString()), newRide);
+    broadcastNotification({
+      title: '🛣️ Yeni Sürüş Girildi',
+      body: `${rideData.author || currentUser?.nick || 'Üye'}: ${rideData.title || 'Yeni Sürüş'} (${rideData.km} KM) onaya gönderildi.`,
+      url: '/rides',
+      excludeUserId: currentUser?.id
+    });
     return newRide;
   };
   const approveRide = async (rideId) => {
@@ -375,24 +534,21 @@ export const AppProvider = ({ children }) => {
     const batch = writeBatch(db);
     users.forEach(u => {
       if (!ride.participants.map(String).includes(String(u.id))) return;
-      batch.set(doc(db, 'users', u.id.toString()), {
+      batch.set(doc(db, 'users', getUserDocId(u)), sanitizeUser({
         ...u,
         totalKm: Number(u.totalKm || 0) + Number(ride.km),
         rideHistory: [...(u.rideHistory || []), { id: `r_${rideId}`, title: ride.title, km: ride.km, date: ride.date || new Date().toISOString().split('T')[0] }],
-      });
+      }));
     });
     batch.set(doc(db, 'rides', rideId.toString()), { ...ride, status: 'Onaylandı' });
     await batch.commit();
-    // Sürüş onayı bildirimi
-    try {
-      if (typeof window !== 'undefined' && window.__trccNotify) {
-        window.__trccNotify({
-          title: '🏍️ Sürüş Onaylandı!',
-          body: `${ride.title || 'Kulüp Sürüşü'} — ${ride.km} KM hesabınıza eklendi.`,
-          url: '/rides'
-        });
-      }
-    } catch (_) {}
+    // Tüm üyelere sürüş onayı bildirimi yayınla
+    broadcastNotification({
+      title: '🏍️ Sürüş Onaylandı!',
+      body: `${ride.title || 'Kulüp Sürüşü'} — +${ride.km} KM katılımcılara işlendi.`,
+      url: '/rides',
+      excludeUserId: currentUser?.id
+    });
   };
   const deleteRide = async (rideId) => {
     const ride = rides.find(r => r.id === rideId);
@@ -410,15 +566,14 @@ export const AppProvider = ({ children }) => {
           updatedHistory.splice(historyIndex, 1);
         }
         
-        // FORMÜL: Matematiksel olarak tüm onaylı sürüşleri topla (silinen sürüş hariç)
-        const userRides = rides.filter(r => r.status === 'Onaylandı' && r.participants?.map(String).includes(String(user.id)) && r.id !== rideId);
-        const exactTotal = userRides.reduce((sum, r) => sum + Number(r.km || 0), 0);
+        // Sadece silinen sürüşün KM'sini düş (toplantı ve bireysel KM'leri koru)
+        const nextTotalKm = Number(user.totalKm || 0) - Number(ride.km || 0);
 
-        batch.set(doc(db, 'users', user.id.toString()), {
+        batch.set(doc(db, 'users', getUserDocId(user)), sanitizeUser({
           ...user,
-          totalKm: exactTotal,
+          totalKm: nextTotalKm,
           rideHistory: updatedHistory,
-        });
+        }));
       });
     }
     
@@ -455,14 +610,13 @@ export const AppProvider = ({ children }) => {
           };
         }
         
-        // FORMÜL: Matematiksel olarak tüm onaylı sürüşleri topla (güncellenen sürüş yerine yeni KM'yi ekle)
-        const userRides = rides.filter(r => r.status === 'Onaylandı' && r.participants?.map(String).includes(String(user.id)) && r.id !== rideId);
-        const exactTotal = userRides.reduce((sum, r) => sum + Number(r.km || 0), 0) + parsedKm;
+        // Sadece KM farkını yansıt (toplantı ve bireysel KM'leri koru)
+        const nextTotalKm = Number(user.totalKm || 0) + Number(kmDiff);
         
-        batch.update(doc(db, 'users', user.id.toString()), {
-          totalKm: exactTotal,
+        batch.update(doc(db, 'users', getUserDocId(user)), cleanData({
+          totalKm: nextTotalKm,
           rideHistory: updatedHistory,
-        });
+        }));
       });
     }
 
@@ -482,11 +636,11 @@ export const AppProvider = ({ children }) => {
     const batch = writeBatch(db);
     const user = users.find(u => String(u.id) === String(req.userId));
     if(user) {
-      batch.set(doc(db, 'users', user.id.toString()), {
+      batch.set(doc(db, 'users', getUserDocId(user)), sanitizeUser({
         ...user,
         totalKm: Number(user.totalKm || 0) + Number(req.km),
         rideHistory: [...(user.rideHistory || []), { id: `kmreq_${reqId}`, title: req.description, km: req.km, date: new Date().toISOString().split('T')[0] }],
-      });
+      }));
     }
     batch.set(doc(db, 'kmRequests', reqId.toString()), { ...req, status: 'Onaylandı' });
     await batch.commit();
@@ -538,10 +692,10 @@ export const AppProvider = ({ children }) => {
             };
           }
 
-          batch.update(doc(db, 'users', user.id.toString()), {
+          batch.update(doc(db, 'users', getUserDocId(user)), cleanData({
             totalKm: Number(user.totalKm || 0) + Number(kmDiff),
             rideHistory: updatedHistory
-          });
+          }));
         }
 
         // Eğer linkedRideId varsa, rides tablosundaki ilgili sürüşü de güncelle
@@ -586,11 +740,11 @@ export const AppProvider = ({ children }) => {
             updatedHistory.splice(historyIndex, 1);
           }
           
-          batch.set(doc(db, 'users', user.id.toString()), {
+          batch.set(doc(db, 'users', getUserDocId(user)), sanitizeUser({
             ...user,
             totalKm: Number(user.totalKm || 0) - Number(req.km),
             rideHistory: updatedHistory
-          });
+          }));
         }
       }
       
@@ -659,14 +813,20 @@ export const AppProvider = ({ children }) => {
       
       const user = users.find(u => String(u.id) === String(uid));
       if(user) {
-        batch.set(doc(db, 'users', user.id.toString()), {
+        batch.set(doc(db, 'users', getUserDocId(user)), sanitizeUser({
           ...user,
           totalKm: Number(user.totalKm || 0) + Number(km),
           rideHistory: [...(user.rideHistory || []), { id: `r_${rideId}_${uid}`, title: title, km: Number(km), date: new Date().toISOString().split('T')[0] }],
-        });
+        }));
       }
     });
     await batch.commit();
+    broadcastNotification({
+      title: '⚡ KM İşlemi Yapıldı',
+      body: `${author || currentUser?.nick || 'Yönetim'}: ${title || 'KM Güncellemesi'} (${km >= 0 ? '+' : ''}${km} KM • ${userIds.length} üye)`,
+      url: '/rides',
+      excludeUserId: currentUser?.id
+    });
     return rideId;
   };
   const deleteUserRideHistory = async (userId, historyId) => {
@@ -675,11 +835,11 @@ export const AppProvider = ({ children }) => {
     const historyRecord = (user.rideHistory || []).find(h => h.id === historyId);
     if (!historyRecord) return;
     
-    await setDoc(doc(db, 'users', userId.toString()), {
+    await setDoc(doc(db, 'users', getUserDocId(user, userId)), sanitizeUser({
       ...user,
       totalKm: Number(user.totalKm || 0) - Number(historyRecord.km),
       rideHistory: (user.rideHistory || []).filter(h => h.id !== historyId),
-    });
+    }));
   };
 
   // Kasa
@@ -689,6 +849,13 @@ export const AppProvider = ({ children }) => {
     await setDoc(doc(db, 'system', 'treasury'), {
       balance: newBalance,
       transactions: [tx, ...treasury.transactions]
+    });
+    broadcastNotification({
+      title: `💰 Kasa ${type} İşlemi`,
+      body: `${Number(amount).toLocaleString('tr-TR')} TL — ${description}`,
+      url: '/treasury',
+      targetRoles: ['Başkan', 'Sayman'],
+      excludeUserId: currentUser?.id
     });
   };
   const deleteTransaction = async (txId) => {
@@ -703,8 +870,15 @@ export const AppProvider = ({ children }) => {
   const assignDebt = async (userId, amount, description) => {
     const user = users.find(u => String(u.id) === String(userId));
     if(user) {
-      const docId = (user.docId || user.id).toString();
-      await setDoc(doc(db, 'users', docId), { ...user, debt: (user.debt || 0) + Number(amount) });
+      const docId = getUserDocId(user, userId);
+      const newDesc = description
+        ? (user.debtDesc ? `${user.debtDesc} | ${description}` : description)
+        : (user.debtDesc || '');
+      await setDoc(doc(db, 'users', docId), sanitizeUser({
+        ...user,
+        debt: (user.debt || 0) + Number(amount),
+        debtDesc: newDesc
+      }));
     }
   };
   const collectDebt = async (userId) => {
@@ -712,13 +886,13 @@ export const AppProvider = ({ children }) => {
     if (!user || !user.debt) return;
     
     const batch = writeBatch(db);
-    batch.set(doc(db, 'users', user.id.toString()), { ...user, debt: 0 });
+    batch.set(doc(db, 'users', getUserDocId(user, userId)), sanitizeUser({ ...user, debt: 0, debtDesc: '' }));
     
     const tx = { id: Date.now(), date: new Date().toISOString(), type: 'Gelir', amount: user.debt, description: `${user.nick} — Aidat/Borç Tahsilatı` };
-    batch.set(doc(db, 'system', 'treasury'), {
+    batch.set(doc(db, 'system', 'treasury'), cleanData({
       balance: treasury.balance + user.debt,
       transactions: [tx, ...treasury.transactions]
-    });
+    }));
     
     await batch.commit();
   };
@@ -726,23 +900,23 @@ export const AppProvider = ({ children }) => {
     const user = users.find(u => String(u.id) === String(userId));
     if (!user) return;
     
-    await setDoc(doc(db, 'users', userId.toString()), { 
+    await setDoc(doc(db, 'users', getUserDocId(user, userId)), sanitizeUser({ 
       ...user, 
       role: newRole, 
       [fieldToUpdate]: new Date().toISOString().split('T')[0] 
-    });
+    }));
   };
 
   const cancelDebt = async (userId) => {
     const user = users.find(u => String(u.id) === String(userId));
-    if(user) await setDoc(doc(db, 'users', userId.toString()), { ...user, debt: 0 });
+    if(user) await setDoc(doc(db, 'users', getUserDocId(user, userId)), sanitizeUser({ ...user, debt: 0, debtDesc: '' }));
   };
 
   const addMonthlyDues = async (amount) => {
     const batch = writeBatch(db);
     const activeUsers = users.filter(u => u.status === 'Aktif');
     activeUsers.forEach(u => {
-      batch.set(doc(db, 'users', u.id.toString()), { ...u, debt: (u.debt || 0) + Number(amount) });
+      batch.set(doc(db, 'users', getUserDocId(u)), sanitizeUser({ ...u, debt: (u.debt || 0) + Number(amount) }));
     });
     await batch.commit();
   };
@@ -752,7 +926,7 @@ export const AppProvider = ({ children }) => {
     const activeUsers = users.filter(u => u.status === 'Aktif');
     activeUsers.forEach(u => {
       const newDebt = Math.max(0, (u.debt || 0) - Number(amount));
-      batch.set(doc(db, 'users', u.id.toString()), { ...u, debt: newDebt });
+      batch.set(doc(db, 'users', getUserDocId(u)), sanitizeUser({ ...u, debt: newDebt }));
     });
     await batch.commit();
   };
@@ -760,13 +934,13 @@ export const AppProvider = ({ children }) => {
   const assignReceivable = async (userId, amount, description) => {
     const user = users.find(u => String(u.id) === String(userId));
     if(user) {
-      const docId = (user.docId || user.id).toString();
+      const docId = getUserDocId(user, userId);
       const newDesc = user.receivableDesc ? user.receivableDesc + ' | ' + description : description;
-      await setDoc(doc(db, 'users', docId), { 
+      await setDoc(doc(db, 'users', docId), sanitizeUser({ 
         ...user, 
         receivable: (user.receivable || 0) + Number(amount),
         receivableDesc: newDesc 
-      });
+      }));
     }
   };
 
@@ -775,20 +949,20 @@ export const AppProvider = ({ children }) => {
     if (!user || !user.receivable) return;
     
     const batch = writeBatch(db);
-    batch.set(doc(db, 'users', user.id.toString()), { ...user, receivable: 0, receivableDesc: '' });
+    batch.set(doc(db, 'users', getUserDocId(user, userId)), sanitizeUser({ ...user, receivable: 0, receivableDesc: '' }));
     
     const tx = { id: Date.now(), date: new Date().toISOString(), type: 'Gider', amount: user.receivable, description: `${user.nick} — Kulüpten Alacağın Ödenmesi` };
-    batch.set(doc(db, 'system', 'treasury'), {
+    batch.set(doc(db, 'system', 'treasury'), cleanData({
       balance: treasury.balance - user.receivable,
       transactions: [tx, ...treasury.transactions]
-    });
+    }));
     
     await batch.commit();
   };
 
   const cancelReceivable = async (userId) => {
     const user = users.find(u => String(u.id) === String(userId));
-    if(user) await setDoc(doc(db, 'users', userId.toString()), { ...user, receivable: 0, receivableDesc: '' });
+    if(user) await setDoc(doc(db, 'users', getUserDocId(user, userId)), sanitizeUser({ ...user, receivable: 0, receivableDesc: '' }));
   };
 
   // Duyurular
@@ -796,14 +970,18 @@ export const AppProvider = ({ children }) => {
     const a = { ...data, id: Date.now(), author };
     if (data.targetRole) a.targetRole = data.targetRole;
     await setDoc(doc(db, 'announcements', a.id.toString()), a);
-    // Yerel Push Bildirimi Gönder (bildirim izni verilmişse)
-    try {
-      const notifTitle = data.isEvent !== false ? '📅 TRCC Yeni Etkinlik' : '📢 TRCC Yeni Duyuru';
-      const notifBody = data.title ? `${data.title}${data.date ? ' — ' + data.date.substring(0, 10) : ''}` : 'Yeni bir kulüp duyurusu var!';
-      if (typeof window !== 'undefined' && window.__trccNotify) {
-        window.__trccNotify({ title: notifTitle, body: notifBody, url: '/announcements' });
-      }
-    } catch (_) {}
+    // Tüm üyelere (veya hedef role) anlık bildirim yayınla
+    const notifTitle = data.isEvent !== false ? '📅 TRCC Yeni Etkinlik' : '📢 TRCC Yeni Duyuru';
+    const notifBody = data.title
+      ? `${data.title}${data.date ? ' — ' + data.date.substring(0, 10) : ''}`
+      : 'Yeni bir kulüp duyurusu yayınlandı!';
+    broadcastNotification({
+      title: notifTitle,
+      body: notifBody,
+      url: '/announcements',
+      targetRoles: data.targetRole ? [data.targetRole] : null,
+      excludeUserId: currentUser?.id
+    });
   };
   const deleteAnnouncement = async (id) => {
     await deleteDoc(doc(db, 'announcements', id.toString()));
@@ -838,18 +1016,32 @@ export const AppProvider = ({ children }) => {
     await deleteDoc(doc(db, 'feedbacks', id.toString()));
   };
 
-  // Misafir Yönetimi (Guests)
+  // Kardeşlik Köprüsü (Bize Gelen Misafirler & Bizim Gittiklerimiz)
   const addGuest = async (guestData) => {
     const id = Date.now();
     const docRef = doc(db, 'guests', id.toString());
+    const direction = guestData.direction === 'outgoing' ? 'outgoing' : 'incoming';
     const newGuest = cleanData({
       id,
       ...guestData,
+      direction,
       addedBy: currentUser?.nick || 'Yönetim',
       createdAt: new Date().toISOString()
     });
     await setDoc(docRef, newGuest);
-    addAdminLog('MİSAFİR_EKLENDİ', `${currentUser?.nick} yeni misafir kaydı ekledi: ${guestData.location || ''} (${guestData.guestNames || ''})`);
+    const isOutgoing = direction === 'outgoing';
+    addAdminLog(
+      isOutgoing ? 'ZİYARET_EKLENDİ' : 'MİSAFİR_EKLENDİ',
+      `${currentUser?.nick} ${isOutgoing ? 'yeni ziyaret kaydı' : 'yeni misafir kaydı'} ekledi: ${guestData.location || ''} (${guestData.guestNames || ''})`
+    );
+    broadcastNotification({
+      title: isOutgoing ? '🏍️ Kardeşlik Köprüsü • Yeni Ziyaret' : '🤝 Kardeşlik Köprüsü • Yeni Misafir',
+      body: isOutgoing
+        ? `${guestData.location || 'Temsilcilik'} ziyareti (${guestData.guestCount || 1} üye): ${guestData.guestNames || ''}`
+        : `${guestData.location || 'Malatya'} (${guestData.guestCount || 1} misafir): ${guestData.guestNames || ''}`,
+      url: '/guests',
+      excludeUserId: currentUser?.id
+    });
   };
 
   const updateGuest = async (id, updatedFields) => {
@@ -1003,8 +1195,14 @@ export const AppProvider = ({ children }) => {
         nick: u.nick || 'İsimsiz',
         name: u.name || '',
         role: u.role || 'Üye',
+        extraDuties: u.extraDuties || '',
         status: u.status || 'Aktif',
         avatar: u.avatar || null,
+        bike: u.bike || null,
+        joinDate: u.joinDate || '',
+        hangaroundDate: u.hangaroundDate || '',
+        prospectDate: u.prospectDate || '',
+        vestDate: u.vestDate || '',
         totalKm,
         km: totalKm,
         ridesCount,
@@ -1063,6 +1261,51 @@ export const AppProvider = ({ children }) => {
       ? (totalGeldi / yearMeetings.length).toFixed(1)
       : '0';
 
+    // Özel Unvanlar: Gece Kartalı (Gece sürüşü en çok olan) & Yol Kurdu (Tek seferde en yüksek KM sürüşü)
+    const nightCounts = {};
+    let maxSingleRide = null;
+    yearRides.forEach(r => {
+      const rKm = parseInt(r.km, 10) || 0;
+      if (rKm > 0 && (!maxSingleRide || rKm > (parseInt(maxSingleRide.km, 10) || 0))) {
+        maxSingleRide = r;
+      }
+      const text = `${r.title || ''} ${r.route || ''}`.toLowerCase();
+      const isNight = text.includes('gece') || text.includes('night') || text.includes('akşam');
+      if (isNight && Array.isArray(r.participants)) {
+        r.participants.forEach(p => {
+          const matched = users.find(u => String(u.id) === String(p) || (u.docId && String(u.docId) === String(p)));
+          if (matched) {
+            nightCounts[matched.nick] = (nightCounts[matched.nick] || 0) + 1;
+          }
+        });
+      }
+    });
+
+    const nightTop = Object.entries(nightCounts).sort((a, b) => b[1] - a[1])[0];
+    const nightRider = nightTop
+      ? { nick: nightTop[0], count: nightTop[1] }
+      : (allMembersStats.filter(m => m.ridesCount > 0).sort((a, b) => b.ridesCount - a.ridesCount)[0]
+          ? {
+              nick: allMembersStats.filter(m => m.ridesCount > 0).sort((a, b) => b.ridesCount - a.ridesCount)[0].nick,
+              count: allMembersStats.filter(m => m.ridesCount > 0).sort((a, b) => b.ridesCount - a.ridesCount)[0].ridesCount,
+              isGeneralRides: true
+            }
+          : null);
+
+    let ironButt = null;
+    if (maxSingleRide) {
+      const firstPart = Array.isArray(maxSingleRide.participants) && maxSingleRide.participants.length > 0
+        ? users.find(u => String(u.id) === String(maxSingleRide.participants[0]) || (u.docId && String(u.docId) === String(maxSingleRide.participants[0])))
+        : null;
+      ironButt = {
+        nick: maxSingleRide.participants?.length > 1
+          ? `${maxSingleRide.title || 'Grup Sürüşü'} (${maxSingleRide.participants.length} Üye)`
+          : (firstPart?.nick || maxSingleRide.title || 'Kayıtlı Sürüş'),
+        km: parseInt(maxSingleRide.km, 10) || 0,
+        title: maxSingleRide.title || ''
+      };
+    }
+
     return {
       year: targetYearStr,
       generatedAt: new Date().toISOString(),
@@ -1078,6 +1321,8 @@ export const AppProvider = ({ children }) => {
         totalExpense,
         estimatedLitres,
         estimatedFuelCost,
+        totalLitres: estimatedLitres,
+        totalFuelCost: estimatedFuelCost,
         averageAttendancePerMeeting,
       },
       trends: {
@@ -1090,6 +1335,8 @@ export const AppProvider = ({ children }) => {
       hallOfFame: {
         topKmUsers,
         topDisciplinedUsers,
+        nightRider,
+        ironButt,
         motmChronology: motmAnnouncements.map(a => ({ title: a.title, date: a.date, desc: a.desc })),
       },
       allMembersStats,
@@ -1146,18 +1393,12 @@ export const AppProvider = ({ children }) => {
       isEvent: false
     }));
 
-    // 📲 2. Mobil Cihazlara PWA Yerel Bildirimi Gönder
-    if (typeof window !== 'undefined' && typeof window.__trccNotify === 'function') {
-      try {
-        window.__trccNotify({
-          title: `TRCC MALATYA • ${targetYearStr} Yıllık Raporu Yayında!`,
-          body: `${targetYearStr} Yılı Faaliyet Kütüğü hazır. İncelemek ve PDF indirmek için tıklayın.`,
-          url: '/yearly-report'
-        });
-      } catch (e) {
-        console.warn('PWA bildirim hatası:', e);
-      }
-    }
+    // 📲 2. Tüm Cihazlara PWA Bildirimi Yayınla
+    broadcastNotification({
+      title: `🏆 TRCC MALATYA • ${targetYearStr} Yıllık Raporu Yayında!`,
+      body: `${targetYearStr} Yılı Faaliyet Kütüğü hazır. İncelemek ve PDF indirmek için dokunun.`,
+      url: '/yearly-report'
+    });
 
     // 📜 3. Resmi İşlem Logu Kaydet
     addAdminLog(
@@ -1176,7 +1417,8 @@ export const AppProvider = ({ children }) => {
   const autoRolloverLockRef = useRef(false);
 
   useEffect(() => {
-    if (!users.length || autoRolloverLockRef.current) return;
+    if (!users.length || !yearlyArchivesLoaded || autoRolloverLockRef.current) return;
+    if (!hasRole(['Başkan'])) return;
 
     const checkAutoRollover = async () => {
       const now = new Date();
@@ -1186,7 +1428,7 @@ export const AppProvider = ({ children }) => {
       // Sadece 2026 sonrasındaki yeni yıllarda (yani 2027 ve sonrası 1 Ocak geldiğinde)
       if (currentYear <= 2026) return;
 
-      // Önceki yılın arşivi zaten var mı?
+      // Önceki yılın arşivi yerel listede zaten var mı?
       const alreadyArchived = yearlyArchives.some(y => y.year === previousYear);
       if (alreadyArchived) return;
 
@@ -1197,6 +1439,11 @@ export const AppProvider = ({ children }) => {
       autoRolloverLockRef.current = true;
 
       try {
+        // Firestore üzerinden canlı doğrulama (race condition koruması)
+        const existingSnap = await getDoc(doc(db, 'yearlyArchives', previousYear));
+        if (existingSnap.exists()) {
+          return;
+        }
         console.log(`[TRCC SİSTEM] 1 Ocak devri tetiklendi. ${previousYear} yılı arşive aktarılıyor...`);
         await runYearEndRollover(previousYear, true);
       } catch (err) {
@@ -1207,7 +1454,7 @@ export const AppProvider = ({ children }) => {
     };
 
     checkAutoRollover();
-  }, [users.length, yearlyArchives]);
+  }, [users.length, yearlyArchives, yearlyArchivesLoaded, currentUser?.role]);
 
   const value = {
     users, currentUser, setCurrentUser,
@@ -1232,7 +1479,7 @@ export const AppProvider = ({ children }) => {
     assignDebt, collectDebt, cancelDebt, 
     assignReceivable, collectReceivable, cancelReceivable, addMonthlyDues, removeMonthlyDues,
     // Duyuru
-    announcements, addAnnouncement, deleteAnnouncement, updateAnnouncement,
+    addAnnouncement, deleteAnnouncement, updateAnnouncement,
     // Talepler (Feedbacks)
     feedbacks,
     // Ayın Üyesi
@@ -1243,7 +1490,8 @@ export const AppProvider = ({ children }) => {
     // Yıllık Arşiv & Devir
     yearlyArchives, generateYearlyReport, runYearEndRollover,
     archivedUsers, updateArchivedUser, deleteArchivedUser,
-    adminLogs, addAdminLog, rollbackAdminLog
+    adminLogs, addAdminLog, rollbackAdminLog,
+    broadcastNotification
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

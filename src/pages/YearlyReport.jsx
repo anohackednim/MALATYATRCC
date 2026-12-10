@@ -5,7 +5,7 @@ import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import {
   Trophy, Calendar, Award, MapPin, Users, HeartHandshake, Wallet,
-  ShieldAlert, Sparkles, RefreshCw, Lock, CheckCircle2, TrendingUp, Star, Fuel, Flame, FlameKindling, Crown, ExternalLink, X, ChevronRight, Download, Search, Eye, Route, Bike
+  ShieldAlert, Sparkles, RefreshCw, Lock, CheckCircle2, TrendingUp, Star, Fuel, Flame, Crown, ExternalLink, X, ChevronRight, Download, Search, Eye, Route
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import YearlyReportPDFDocument from '../components/YearlyReportPDFDocument';
@@ -19,7 +19,8 @@ export default function YearlyReport() {
   const navigate = useNavigate();
   const {
     generateYearlyReport, runYearEndRollover, yearlyArchives,
-    hasRole, currentUser, rides, guests, users, kmRequests, meetings
+    hasRole, currentUser, rides, guests, users, kmRequests, meetings,
+    treasury, announcements, archivedUsers
   } = useApp();
 
   const isPresident = hasRole(['Başkan']);
@@ -63,8 +64,8 @@ export default function YearlyReport() {
       { id: 5, nick: 'DR. JIVAGO', name: 'Murat UĞURALP', role: 'Disiplin' }
     ];
 
-    const boardRoles = ['Başkan', 'Koç', 'Koordinatör', 'Yol Kaptanı', 'Sayman', 'Disiplin', 'Teşkilat Başkanı'];
-    const rolePriority = { 'Başkan': 1, 'Koç': 2, 'Koordinatör': 3, 'Yol Kaptanı': 4, 'Sayman': 5, 'Disiplin': 6, 'Teşkilat Başkanı': 7 };
+    const boardRoles = ['Başkan', 'AR-GE', 'Koç', 'Koordinatör', 'Yol Kaptanı', 'Sayman', 'Disiplin', 'Teşkilat Başkanı'];
+    const rolePriority = { 'Başkan': 1, 'AR-GE': 2, 'Koç': 3, 'Koordinatör': 4, 'Yol Kaptanı': 5, 'Sayman': 6, 'Disiplin': 7, 'Teşkilat Başkanı': 8 };
 
     const getRolePriority = (roleStr) => {
       if (!roleStr) return 99;
@@ -86,10 +87,26 @@ export default function YearlyReport() {
     });
   }, [users]);
 
-  // Raporun tüm üyeler listesi (Rapor içinde yoksa canlı veriden oluştur)
+  // Raporun tüm üyeler listesi (Rapor içinde yoksa canlı veriden oluştur, varsa motor/katılış bilgilerini zenginleştir)
   const rawMembersStats = useMemo(() => {
+    const enrichWithUserMeta = (list) =>
+      list.map(m => {
+        const live = (users || []).find(
+          u => (m.id && String(u.id) === String(m.id)) || (m.docId && u.docId === m.docId)
+        );
+        return {
+          ...m,
+          bike: m.bike || live?.bike || null,
+          extraDuties: m.extraDuties || live?.extraDuties || '',
+          joinDate: m.joinDate || live?.joinDate || '',
+          hangaroundDate: m.hangaroundDate || live?.hangaroundDate || '',
+          prospectDate: m.prospectDate || live?.prospectDate || '',
+          vestDate: m.vestDate || live?.vestDate || '',
+        };
+      });
+
     if (activeReport?.allMembersStats && Array.isArray(activeReport.allMembersStats) && activeReport.allMembersStats.length > 0) {
-      return activeReport.allMembersStats;
+      return enrichWithUserMeta(activeReport.allMembersStats);
     }
     const targetYearStr = selectedYear;
     const yearRides = (rides || []).filter(r => (r.date || '').startsWith(targetYearStr));
@@ -140,8 +157,14 @@ export default function YearlyReport() {
         nick: u.nick || 'İsimsiz',
         name: u.name || '',
         role: u.role || 'Üye',
+        extraDuties: u.extraDuties || '',
         status: u.status || 'Aktif',
         avatar: u.avatar || null,
+        bike: u.bike || null,
+        joinDate: u.joinDate || '',
+        hangaroundDate: u.hangaroundDate || '',
+        prospectDate: u.prospectDate || '',
+        vestDate: u.vestDate || '',
         totalKm,
         km: totalKm,
         ridesCount,
@@ -214,15 +237,74 @@ export default function YearlyReport() {
     return allYearRides.reduce((sum, r) => sum + (Array.isArray(r.participants) ? r.participants.length : 1), 0);
   }, [allYearRides]);
 
+  // PDF için ek panel verileri (Kardeşlik Köprüsü, Etkinlik/Duyuru, Kadro Dağılımı, Kasa Özeti)
+  const pdfExtraData = useMemo(() => {
+    const sourceGuests = archivedPackage?.guests || guests || [];
+    const yearAllBridge = sourceGuests
+      .filter(g => (g.date || '').startsWith(selectedYear))
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+    const yearIncomingGuests = yearAllBridge.filter(g => g.direction !== 'outgoing');
+    const yearOutgoingVisits = yearAllBridge.filter(g => g.direction === 'outgoing');
+
+    const uniqueIncomingCount = new Set(
+      yearIncomingGuests.map(g => (g.location || '').trim().toLowerCase()).filter(Boolean)
+    ).size;
+    const uniqueOutgoingCount = new Set(
+      yearOutgoingVisits.map(g => (g.location || '').trim().toLowerCase()).filter(Boolean)
+    ).size;
+
+    // 2026 yılı resmi taban sayıları (42 gelen il/ilçe/kulüp, 34 ziyaret edilen başkanlık/temsilcilik);
+    // yeni kayıtlar eklendikçe ve sonraki yıllarda dinamik artar
+    const incomingCitiesCount =
+      selectedYear === '2026' ? Math.max(42, uniqueIncomingCount) : uniqueIncomingCount;
+    const outgoingChaptersCount =
+      selectedYear === '2026' ? Math.max(34, uniqueOutgoingCount) : uniqueOutgoingCount;
+
+    const sourceAnns = archivedPackage?.announcements || announcements || [];
+    const yearAnns = sourceAnns.filter(a => (a.date || '').startsWith(selectedYear));
+    const yearEventsCount = yearAnns.filter(a => a.isEvent !== false).length;
+    const yearNoticesCount = yearAnns.filter(a => a.isEvent === false).length;
+
+    const suspendedMembersCount = (users || []).filter(u => u.status === 'Askıda').length;
+    const archivedMembersCount = (archivedUsers || []).length;
+
+    const debtors = (users || []).filter(u => Number(u.debt || 0) > 0);
+    const receivers = (users || []).filter(u => Number(u.receivable || 0) > 0);
+
+    return {
+      yearGuests: yearIncomingGuests,
+      yearOutgoingVisits,
+      incomingCitiesCount,
+      outgoingChaptersCount,
+      yearEventsCount,
+      yearNoticesCount,
+      suspendedMembersCount,
+      archivedMembersCount,
+      treasurySummary: {
+        currentBalance: Number(treasury?.balance || 0),
+        totalPendingDebt: debtors.reduce((s, u) => s + Number(u.debt || 0), 0),
+        debtorsCount: debtors.length,
+        totalPendingReceivable: receivers.reduce((s, u) => s + Number(u.receivable || 0), 0),
+        receiversCount: receivers.length,
+      }
+    };
+  }, [archivedPackage, guests, announcements, selectedYear, users, archivedUsers, treasury]);
+
   const [pdfGenerating, setPdfGenerating] = useState(false);
+  const [showPdfModeModal, setShowPdfModeModal] = useState(false);
+  const [pdfReportMode, setPdfReportMode] = useState('internal');
 
   // En yüksek aylık KM
   const maxMonthlyKm = Math.max(...(trends.monthlyKmTrend || [1]), 100);
 
-  const handleExportPDF = async () => {
+  const handleExportPDF = async (mode = 'internal') => {
     if (pdfGenerating) return;
+    setShowPdfModeModal(false);
+    setPdfReportMode(mode);
     setPdfGenerating(true);
-    const toastId = toast.loading('Resmi yıllık rapor için veri bütünlüğü doğrulanıyor...');
+    const modeLabel = mode === 'general' ? 'Genel Rapor' : 'Kulüp İçi Rapor';
+    const toastId = toast.loading(`${modeLabel} hazırlanıyor...`);
 
     try {
       // ── KURAL 10: PDF ÖNCESİ VERİ DOĞRULAMA (Pre-flight Data Integrity Check) ──
@@ -233,12 +315,15 @@ export default function YearlyReport() {
       console.info(`[PDF Export] Doğrulama: ${expectedMembersCount} üye, ${expectedRidesCount} sürüş, ${expectedTotalKm} KM.`);
       toast.loading(`Veriler doğrulandı (${expectedMembersCount} üye, ${expectedRidesCount} sürüş). Sayfalar taranıyor...`, { id: toastId });
 
-      // Yazı tiplerinin tuvale tam oturması için fontların yüklenmesini bekle (Kural 3)
+      // PDF şablonunun DOM'a mount edilmesi ve resimlerin yüklenmesi için bekle
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+      // Yazı tiplerinin tuvale tam oturması için fontların yüklenmesini bekle
       if (document.fonts && document.fonts.ready) {
         await document.fonts.ready;
       }
 
-      // Resimlerin (kulüp logosu, avatarlar) yüklenmesini bekle
+      // Resimlerin (kulüp logosu) yüklenmesini bekle
       const images = Array.from(document.querySelectorAll('#pdf-export-container img'));
       await Promise.all(images.map(img => {
         if (img.complete) return Promise.resolve();
@@ -249,7 +334,7 @@ export default function YearlyReport() {
       }));
 
       // DOM ve stillerin oturması için kısa bekleme
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise(resolve => setTimeout(resolve, 250));
 
       const sheetEls = document.querySelectorAll('#pdf-export-container .pdf-page-sheet');
       if (!sheetEls || sheetEls.length === 0) {
@@ -268,14 +353,14 @@ export default function YearlyReport() {
 
       for (let i = 0; i < sheetEls.length; i++) {
         const sheetEl = sheetEls[i];
-        toast.loading(`Sayfa ${i + 1} / ${sheetEls.length} yüksek çözünürlükle taranıyor...`, { id: toastId });
+        toast.loading(`Sayfa ${i + 1} / ${sheetEls.length} hazırlanıyor...`, { id: toastId });
 
-        // Sabit 794x1122 px A4 sayfa şablonundan yüksek çözünürlüklü ekran yakalama (Kural 2, 4, 6)
+        // Kurumsal siyah-beyaz A4 şablonundan yüksek çözünürlüklü yakalama
         const canvas = await html2canvas(sheetEl, {
-          scale: 2.5,
+          scale: 2,
           useCORS: true,
           allowTaint: true,
-          backgroundColor: '#070707',
+          backgroundColor: '#ffffff',
           logging: false,
           scrollX: 0,
           scrollY: 0,
@@ -283,14 +368,14 @@ export default function YearlyReport() {
           windowHeight: 1122
         });
 
-        const imgData = canvas.toDataURL('image/png');
+        const imgData = canvas.toDataURL('image/jpeg', 0.95);
 
         if (i > 0) {
           pdf.addPage();
         }
 
-        // 794x1122 piksel, tam 210x297 mm A4 oranına eşittir; kenarlarda boşluk kalmaz!
-        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+        // 794x1122 piksel, tam 210x297 mm A4 oranına eşittir; taşma olmaz
+        pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
       }
 
       // ── KURAL 11: PDF SONRASI OTOMATİK KALİTE KONTROL (Post-flight Quality Check) ──
@@ -302,10 +387,11 @@ export default function YearlyReport() {
       // ── KURAL 12: PROFESYONEL DOSYA ADI ──
       const now = new Date();
       const dateStr = `${now.getFullYear()}_${String(now.getMonth() + 1).padStart(2, '0')}_${String(now.getDate()).padStart(2, '0')}`;
-      const fileName = `TRCC_Malatya_Yillik_Rapor_${selectedYear}_${dateStr}.pdf`;
+      const filePrefix = mode === 'general' ? 'TRCC_Malatya_Genel_Rapor' : 'TRCC_Malatya_Kulup_Ici_Rapor';
+      const fileName = `${filePrefix}_${selectedYear}_${dateStr}.pdf`;
 
       pdf.save(fileName);
-      toast.success(`Eksiksiz ${generatedPages} sayfalık profesyonel yıllık rapor indirildi!`, { id: toastId });
+      toast.success(`${modeLabel} (${generatedPages} sayfa) başarıyla indirildi!`, { id: toastId });
     } catch (err) {
       console.error('PDF alma hatası:', err);
       toast.error('PDF oluşturulamadı: ' + (err.message || 'Bilinmeyen hata'), { id: toastId });
@@ -366,10 +452,10 @@ export default function YearlyReport() {
 
           {/* PDF İndir Butonu */}
           <button
-            onClick={handleExportPDF}
+            onClick={() => setShowPdfModeModal(true)}
             disabled={pdfGenerating}
             className="btn-gold flex items-center gap-2 shadow-md cursor-pointer"
-            title="Raporu 4 sayfalık resmi PDF dosyası olarak indirin"
+            title="Genel Rapor veya Kulüp İçi Rapor olarak PDF indir"
           >
             <Download size={16} /> {pdfGenerating ? 'Hazırlanıyor...' : 'PDF İndir'}
           </button>
@@ -1720,40 +1806,114 @@ export default function YearlyReport() {
         />
       )}
 
-      {/* ── 🖨️ PROFESYONEL PDF MOTORU (EKRANDA GÖRÜNMEZ, SADECE PDF ÜRETİMİ İÇİN DİNAMİK A4 ŞABLONU) ── */}
-      <div 
-        id="pdf-render-root" 
-        style={{ 
-          position: 'fixed', 
-          left: '-9999px', 
-          top: 0, 
-          width: '794px', 
-          zIndex: -999, 
-          pointerEvents: 'none', 
-          opacity: 0 
-        }}
-        aria-hidden="true"
-      >
-        <YearlyReportPDFDocument
-          selectedYear={selectedYear}
-          stats={stats}
-          trends={trends}
-          hallOfFame={hallOfFame}
-          attendanceSummary={attendanceSummary}
-          allMembers={rawMembersStats}
-          allYearRides={allYearRides}
-          boardMembers={boardMembers}
-          totalMembersCount={totalMembersCount}
-          activeMembersCount={activeMembersCount}
-          totalAllMembersKm={totalAllMembersKm}
-          avgKmPerMember={avgKmPerMember}
-          totalYearRouteKm={totalYearRouteKm}
-          avgKmPerRide={avgKmPerRide}
-          totalParticipantRidersCount={totalParticipantRidersCount}
-          currentUser={currentUser}
-          reportDate={new Date().toLocaleDateString('tr-TR')}
-        />
-      </div>
+      {/* ── PDF RAPOR TÜRÜ SEÇİM MODALI (GENEL RAPOR vs KULÜP İÇİ RAPOR) ── */}
+      {showPdfModeModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
+          onClick={() => setShowPdfModeModal(false)}
+        >
+          <div
+            className="relative w-full max-w-md bg-[#0d0d0d] border border-[#efbc4b55] rounded-2xl overflow-hidden shadow-[0_0_60px_rgba(0,0,0,0.9)] fade-in"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-[#1a1a1a] bg-[#111] flex items-center justify-between">
+              <div className="font-stencil text-[#efbc4b] text-lg flex items-center gap-2">
+                <Download size={18} /> PDF RAPOR TÜRÜ SEÇİN
+              </div>
+              <button
+                onClick={() => setShowPdfModeModal(false)}
+                className="text-[#555] hover:text-white p-1 rounded-lg hover:bg-[#222]"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3">
+              <p className="text-[#888] text-xs leading-relaxed">
+                <strong>{selectedYear}</strong> dönemi için hangi PDF raporunu indirmek istiyorsunuz?
+              </p>
+
+              <button
+                onClick={() => handleExportPDF('general')}
+                className="w-full text-left p-4 rounded-xl bg-[#121212] border border-[#efbc4b44] hover:border-[#efbc4b] hover:bg-[#efbc4b12] transition-all cursor-pointer group"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-stencil text-[#efbc4b] text-base">📄 GENEL RAPOR</span>
+                  <span className="text-[10px] font-stencil px-2 py-0.5 rounded bg-[#efbc4b22] text-[#efbc4b]">
+                    İLK 3 SAYFA
+                  </span>
+                </div>
+                <p className="text-[#999] text-xs mt-1.5 leading-relaxed">
+                  Kulüp Özeti, Kardeşlik Köprüsü istatistikleri ({pdfExtraData.incomingCitiesCount} gelen il/ilçe/kulüp • {pdfExtraData.outgoingChaptersCount} ziyaret edilen başkanlık/temsilcilik), Üye Kütüğü ve Yılın Şampiyonları.
+                </p>
+              </button>
+
+              <button
+                onClick={() => handleExportPDF('internal')}
+                className="w-full text-left p-4 rounded-xl bg-[#121212] border border-[#2a2a2a] hover:border-[#efbc4b] hover:bg-[#1a1a1a] transition-all cursor-pointer group"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-stencil text-white text-base">📘 KULÜP İÇİ RAPOR</span>
+                  <span className="text-[10px] font-stencil px-2 py-0.5 rounded bg-[#222] text-[#aaa]">
+                    TAM KAPSAMLI
+                  </span>
+                </div>
+                <p className="text-[#999] text-xs mt-1.5 leading-relaxed">
+                  Tüm bölümler dahil: Genel özet, Üye Kütüğü, Şampiyonlar, tüm Resmi Sürüşler, Kardeşlik Köprüsü kayıtları, 12 Aylık Döküm ve Yönetim Kurulu Onay İmza Bloğu.
+                </p>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── 🖨️ KURUMSAL SİYAH-BEYAZ A4 PDF MOTORU (SADECE PDF İNDİRİLİRKEN MOUNT EDİLİR) ── */}
+      {pdfGenerating && (
+        <div 
+          id="pdf-render-root" 
+          style={{ 
+            position: 'fixed', 
+            left: '-10000px', 
+            top: 0, 
+            width: '794px', 
+            zIndex: -999, 
+            pointerEvents: 'none', 
+            opacity: 1,
+            backgroundColor: '#ffffff'
+          }}
+          aria-hidden="true"
+        >
+          <YearlyReportPDFDocument
+            reportMode={pdfReportMode}
+            selectedYear={selectedYear}
+            stats={stats}
+            trends={trends}
+            hallOfFame={hallOfFame}
+            attendanceSummary={attendanceSummary}
+            allMembers={rawMembersStats}
+            allYearRides={allYearRides}
+            boardMembers={boardMembers}
+            totalMembersCount={totalMembersCount}
+            activeMembersCount={activeMembersCount}
+            totalAllMembersKm={totalAllMembersKm}
+            avgKmPerMember={avgKmPerMember}
+            totalYearRouteKm={totalYearRouteKm}
+            avgKmPerRide={avgKmPerRide}
+            totalParticipantRidersCount={totalParticipantRidersCount}
+            yearGuests={pdfExtraData.yearGuests}
+            yearOutgoingVisits={pdfExtraData.yearOutgoingVisits}
+            incomingCitiesCount={pdfExtraData.incomingCitiesCount}
+            outgoingChaptersCount={pdfExtraData.outgoingChaptersCount}
+            yearEventsCount={pdfExtraData.yearEventsCount}
+            yearNoticesCount={pdfExtraData.yearNoticesCount}
+            suspendedMembersCount={pdfExtraData.suspendedMembersCount}
+            archivedMembersCount={pdfExtraData.archivedMembersCount}
+            treasurySummary={pdfExtraData.treasurySummary}
+            currentUser={currentUser}
+            reportDate={new Date().toLocaleDateString('tr-TR')}
+          />
+        </div>
+      )}
 
     </div>
   );
@@ -1781,9 +1941,11 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
     });
   });
 
-  // Münferit onaylı KM talepleri
+  // Münferit onaylı KM talepleri (rides ile zaten bağlı olanları hariç tut)
+  const rideIdSet = new Set(userRides.map(r => String(r.id)));
   const userKmRequests = (kmRequests || []).filter(k => {
     if (k.status !== 'Onaylandı') return false;
+    if (k.linkedRideId && rideIdSet.has(String(k.linkedRideId))) return false;
     const reqUserId = k.userId ? String(k.userId) : null;
     const reqNick = k.nick ? k.nick.toLowerCase() : '';
     if (uId && reqUserId === uId) return true;
@@ -1792,10 +1954,20 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
     return false;
   });
 
-  // Profilindeki eski kaydedilmiş sürüş geçmişi (varsa)
-  const legacyHistory = user.rideHistory || [];
-
-  const totalEntries = userRides.length + userKmRequests.length + legacyHistory.length;
+  // Profilindeki diğer kayıtlar (sürüş/kmRequest ile zaten listelenenleri hariç tut)
+  const kmReqIdSet = new Set(userKmRequests.map(k => String(k.id)));
+  const legacyHistory = (user.rideHistory || []).filter(h => {
+    const hid = String(h.id || '');
+    if (hid.startsWith('r_')) {
+      const parts = hid.split('_');
+      if (parts[1] && rideIdSet.has(parts[1])) return false;
+    }
+    if (hid.startsWith('kmreq_')) {
+      const reqPart = hid.replace('kmreq_', '');
+      if (kmReqIdSet.has(reqPart)) return false;
+    }
+    return true;
+  });
 
   return (
     <div className="modal-overlay" onClick={onClose} style={{ zIndex: 9999 }}>
@@ -1867,7 +2039,7 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
               {userKmRequests.map((req, idx) => (
                 <div key={req.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between">
                   <div>
-                    <div className="text-white text-xs font-semibold">{req.desc || 'Bireysel Sürüş KM'}</div>
+                    <div className="text-white text-xs font-semibold">{req.description || req.desc || 'Bireysel Sürüş KM'}</div>
                     <div className="text-[10px] text-[#666] mt-0.5">{req.date}</div>
                   </div>
                   <div className="font-stencil text-xs text-[#16a34a] bg-[#16a34a15] px-2.5 py-1 rounded-lg border border-[#16a34a33]">

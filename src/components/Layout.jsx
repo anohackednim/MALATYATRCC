@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import BirthdayCelebration from './BirthdayCelebration';
+import RoadsideSosModal from './RoadsideSosModal';
 import { useApp } from '../context/AppContext';
 import {
   LayoutDashboard, Users, MapPin, Megaphone,
-  CalendarCheck, Wallet, LogOut, ChevronRight, Cake, ScrollText, Menu, X, MessageCircle, Archive, Lightbulb, ShieldAlert, Crown, HeartHandshake, Award
+  CalendarCheck, Wallet, LogOut, ChevronRight, Cake, ScrollText, Menu, X, Archive, Lightbulb, ShieldAlert, Crown, HeartHandshake, AlertTriangle
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -14,23 +15,26 @@ const NAV = [
   { path: '/rides',        icon: MapPin,          label: 'Sürüşler',          exact: false, roles: null },
   { path: '/km-management',icon: MapPin,          label: 'KM İşlemleri',      exact: false, roles: ['Koç', 'Başkan', 'Yol Kaptanı'] },
   { path: '/announcements',icon: Megaphone,       label: 'Etkinlikler & Duyurular', exact: false, roles: null },
-  { path: '/guests',       icon: HeartHandshake,  label: 'Misafirler',        exact: false, roles: null },
+  { path: '/guests',       icon: HeartHandshake,  label: 'Kardeşlik Köprüsü', exact: false, roles: null },
   { path: '/archive',      icon: Archive,         label: 'ARŞİV',             exact: false, roles: null },
   { path: '/meetings',     icon: CalendarCheck,    label: 'Toplantı & Yoklama',exact: false, roles: ['Koordinatör', 'Başkan', 'Koç'] },
   { path: '/treasury',     icon: Wallet,           label: 'Kasa',              exact: false, roles: ['Başkan', 'Sayman'] },
   { path: '/birthdays',    icon: Cake,            label: 'Doğum Günleri',     exact: false, roles: null },
   { path: '/rules',        icon: ScrollText,      label: 'Kulüp Tüzüğü',      exact: false, roles: null },
-  { path: '/admin-logs',   icon: ShieldAlert,     label: 'İşlem Logları',     exact: false, roles: ['Başkan', 'Koç', 'Yönetici'] },
+  { path: '/admin-logs',   icon: ShieldAlert,     label: 'İşlem Logları',     exact: false, roles: ['Başkan', 'Koç'] },
   { path: '/member-of-month', icon: Crown,          label: 'Ayın Üyesi Yönetimi', exact: false, roles: ['Başkan'] },
 ];
 
 export default function Layout() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { currentUser, logout, hasRole, announcements, users, memberOfMonth, feedbacks } = useApp();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showMotm, setShowMotm] = useState(false);
   const [motmUser, setMotmUser] = useState(null);
   const [showOnlineModal, setShowOnlineModal] = useState(false);
+  const [showSosModal, setShowSosModal] = useState(false);
+  const [lastSeenAnnId, setLastSeenAnnId] = useState(() => Number(localStorage.getItem('trcc_seen_ann_id') || '0'));
 
   const handleLogout = () => {
     logout();
@@ -129,7 +133,11 @@ export default function Layout() {
   const bdayItems = useMemo(() => {
     return (users || [])
       .filter(u => u.status === 'Aktif' && u.birthDate)
-      .map(u => ({ ...u, daysLeft: getDaysUntilBirthday(u.birthDate), ageToTurn: getAge(u.birthDate) + 1 }))
+      .map(u => {
+        const daysLeft = getDaysUntilBirthday(u.birthDate);
+        const currentAge = getAge(u.birthDate);
+        return { ...u, daysLeft, ageToTurn: daysLeft === 0 ? currentAge : currentAge + 1 };
+      })
       .filter(u => u.daysLeft !== null && u.daysLeft <= 7)
       .map(u => ({
         id: `bday-${u.id}`,
@@ -170,15 +178,27 @@ export default function Layout() {
 
   const marqueeItems = useMemo(() => [...bdayItems, ...annItems], [bdayItems, annItems]);
 
-  const hasNewAnnouncements = useMemo(() => {
-    return announcements?.some(a => {
+  const latestActiveAnnId = useMemo(() => {
+    const visible = (announcements || []).filter(a => {
+      if (a.targetRole && !hasRole([a.targetRole])) return false;
       if (a.date) {
         const annDate = a.date.length > 10 ? new Date(a.date) : new Date(a.date + 'T23:59:59');
         if (annDate < new Date()) return false;
       }
-      return Date.now() - a.id < 3 * 24 * 60 * 60 * 1000;
+      return true;
     });
-  }, [announcements, tick]);
+    return visible.reduce((max, a) => Math.max(max, Number(a.id || 0)), 0);
+  }, [announcements, hasRole, tick]);
+
+  // Kullanıcı duyurular sayfasına girdiğinde bildirimi okundu olarak işaretle
+  useEffect(() => {
+    if (location.pathname === '/announcements' && latestActiveAnnId > lastSeenAnnId) {
+      localStorage.setItem('trcc_seen_ann_id', String(latestActiveAnnId));
+      setLastSeenAnnId(latestActiveAnnId);
+    }
+  }, [location.pathname, latestActiveAnnId, lastSeenAnnId]);
+
+  const hasNewAnnouncements = latestActiveAnnId > lastSeenAnnId;
 
   const activeUsersList = useMemo(() => {
     const now = Date.now();
@@ -290,9 +310,15 @@ export default function Layout() {
           </NavLink>
         </nav>
 
-        {/* Kullanıcı + Çıkış */}
-        <div className="border-t border-[#1a1a1a] p-4 space-y-3">
-          <div className="flex items-center gap-3 px-2">
+        {/* Kullanıcı + SOS + Çıkış */}
+        <div className="border-t border-[#1a1a1a] p-4 space-y-2.5">
+          <button
+            onClick={() => { setShowSosModal(true); setIsMobileMenuOpen(false); }}
+            className="w-full py-2 px-3 rounded-xl bg-[#e4061518] border border-[#e4061544] text-[#f87171] hover:bg-[#e40615] hover:text-white transition-all font-stencil text-xs flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <AlertTriangle size={14} /> ACİL YOL YARDIMI (SOS)
+          </button>
+          <div className="flex items-center gap-3 px-2 pt-1">
             <div className="w-9 h-9 rounded-full bg-[#1a1a1a] border border-[#222] flex items-center justify-center font-stencil text-[#efbc4b] text-xs flex-shrink-0 overflow-hidden">
               {currentUser?.avatar ? (
                 <img src={currentUser.avatar} alt="Profile" className="w-full h-full object-cover" />
@@ -328,9 +354,9 @@ export default function Layout() {
             <div className="text-[#2a2a2a] text-[10px] font-mono hidden lg:block">
               {new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
             </div>
-            <div className="flex items-center gap-1.5 text-[#1e1e1e] text-[10px] font-stencil hidden xl:flex">
+            <div className="flex items-center gap-1.5 text-[#1e1e1e] text-[10px] font-stencil hidden xl:flex cursor-pointer" onClick={() => setShowOnlineModal(true)}>
               <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse"></span>
-              <span className="text-[#16a34a]">{(users||[]).filter(u=>u.isOnline).length} online</span>
+              <span className="text-[#16a34a]">{onlineCount} online</span>
             </div>
           </div>
         </header>
@@ -447,6 +473,7 @@ export default function Layout() {
             </div>
           </div>
         )}
+        {showSosModal && <RoadsideSosModal onClose={() => setShowSosModal(false)} />}
       </main>
     </div>
   );

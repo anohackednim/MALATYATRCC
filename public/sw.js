@@ -2,15 +2,15 @@
 // ─────────────────────────────────────────────────────
 // iOS 16.4+, Android Chrome, Firefox, Edge uyumlu
 
-const CACHE_VERSION = 'trcc-v3';
+const CACHE_VERSION = 'trcc-v4';
 const CACHE_ASSETS = ['/'];
 
-// ── Kurulum: Hemen aktif ol ──
+// ── Kurulum: Cache hazırla (yeni sürümde güncelleme banner'ının tetiklenmesi için skipWaiting kullanıcı onayına bırakılır) ──
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION).then((cache) => {
       return cache.addAll(CACHE_ASSETS);
-    }).then(() => self.skipWaiting())
+    })
   );
 });
 
@@ -34,14 +34,14 @@ self.addEventListener('message', (event) => {
   }
   // Yerelden bildirim göndermek için mesaj
   if (event.data && event.data.type === 'SHOW_LOCAL_NOTIFICATION') {
-    const { title, body, url, icon } = event.data.payload || {};
+    const { title, body, url, icon, tag } = event.data.payload || {};
     event.waitUntil(
       self.registration.showNotification(title || 'TRCC Malatya', {
         body: body || 'Yeni bir güncelleme var!',
         icon: icon || '/logo-malatya.png',
         badge: '/logo-malatya.png',
         vibrate: [150, 50, 150],
-        tag: 'trcc-notification',
+        tag: tag || ('trcc-notif-' + Date.now()),
         renotify: true,
         data: { url: url || '/' }
       })
@@ -78,30 +78,50 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// ── Push Bildirimi Yakalama (Firebase Cloud Messaging veya Web Push API) ──
+// ── Push Bildirimi Yakalama (Firebase Cloud Messaging HTTP v1 veya Web Push API) ──
 self.addEventListener('push', (event) => {
-  let data = { title: 'TRCC Malatya', body: 'Kulübünüzden yeni bir haber var!' };
+  let payload = {};
   if (event.data) {
     try {
-      data = event.data.json();
-    } catch (e) {
-      data.body = event.data.text();
+      payload = event.data.json();
+    } catch {
+      payload = { body: event.data.text() };
     }
   }
 
+  const title =
+    payload.notification?.title ||
+    payload.data?.title ||
+    payload.title ||
+    'TRCC Malatya';
+  const body =
+    payload.notification?.body ||
+    payload.data?.body ||
+    payload.body ||
+    'Kulübünüzden yeni bir haber var!';
+  const url =
+    payload.data?.url ||
+    payload.fcmOptions?.link ||
+    payload.url ||
+    '/';
+  const tag =
+    payload.data?.tag ||
+    payload.notification?.tag ||
+    ('trcc-push-' + Date.now());
+
   const options = {
-    body: data.body,
+    body,
     icon: '/logo-malatya.png',
     badge: '/logo-malatya.png',
     vibrate: [150, 50, 150],
-    tag: 'trcc-push-' + Date.now(),
+    tag,
     renotify: true,
     requireInteraction: false,
-    data: { url: data.url || '/' }
+    data: { url }
   };
 
   event.waitUntil(
-    self.registration.showNotification(data.title || 'TRCC Malatya', options)
+    self.registration.showNotification(title, options)
   );
 });
 

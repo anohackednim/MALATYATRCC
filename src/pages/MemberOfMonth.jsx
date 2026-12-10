@@ -74,7 +74,8 @@ export default function MemberOfMonth() {
       desc: 'Başkanımızın takdiriyle bu ayın üyesi ' + targetUser.nick.toUpperCase() + ' seçilmiştir!\n\nGerekçe: ' + (memberOfMonth?.reason || motmReason)
     }, 'YÖNETİM');
     await updateMemberOfMonth({ announced: true });
-    localStorage.removeItem('seenMotm_' + currentMonthStr + '_' + revealDay);
+    localStorage.removeItem(`seenMotm_${currentMonthStr}_${targetUser.id}_ann`);
+    localStorage.removeItem(`seenMotm_${currentMonthStr}_${targetUser.id}_rev`);
     toast.success('📣 Duyuru yayınlandı! Herkes ayın üyesini görecek.');
   };
 
@@ -89,7 +90,11 @@ export default function MemberOfMonth() {
   };
 
   const handlePreviewConfetti = () => {
-    localStorage.removeItem('seenMotm_' + currentMonthStr + '_' + revealDay);
+    const uid = memberOfMonth?.userId || motmUserId;
+    if (uid) {
+      localStorage.removeItem(`seenMotm_${currentMonthStr}_${uid}_ann`);
+      localStorage.removeItem(`seenMotm_${currentMonthStr}_${uid}_rev`);
+    }
     confetti({ particleCount: 200, spread: 100, origin: { y: 0.2 }, colors: ['#efbc4b','#fff','#e40615','#ffd700'] });
     setTimeout(() => confetti({ particleCount: 120, spread: 70, origin: { y: 0.3, x: 0.2 }, colors: ['#efbc4b','#fff','#e40615'] }), 800);
     setTimeout(() => confetti({ particleCount: 120, spread: 70, origin: { y: 0.3, x: 0.8 }, colors: ['#efbc4b','#fff','#e40615'] }), 1500);

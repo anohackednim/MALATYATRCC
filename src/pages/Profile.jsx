@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Save, Lock, Camera, Wallet } from 'lucide-react';
+import { Save, Lock, Camera, CreditCard } from 'lucide-react';
 import toast from 'react-hot-toast';
+import DigitalIdCardModal from '../components/DigitalIdCardModal';
 
 export default function Profile() {
   const { currentUser, updateUser, setCurrentUser } = useApp();
+  const [showIdCard, setShowIdCard] = useState(false);
   const [form, setForm] = useState({
     phone: currentUser.phone || '',
     birthDate: currentUser.birthDate || '',
@@ -95,10 +97,20 @@ export default function Profile() {
           <h1 className="page-title">PROFİLİM</h1>
           <p className="page-sub">Kişisel bilgilerinizi, acil durum detaylarınızı ve motor bilgilerinizi güncelleyin.</p>
         </div>
-        <button type="button" onClick={handleSubmit} className="btn-gold hidden md:flex">
-          <Save size={15} />
-          <span>Kaydet</span>
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setShowIdCard(true)}
+            className="btn-outline border-[#efbc4b55] text-[#efbc4b] hover:bg-[#efbc4b] hover:text-black"
+          >
+            <CreditCard size={15} />
+            <span>Instagram Story Kartım</span>
+          </button>
+          <button type="button" onClick={handleSubmit} className="btn-gold hidden md:flex">
+            <Save size={15} />
+            <span>Kaydet</span>
+          </button>
+        </div>
       </div>
 
       <div className="card p-6">
@@ -250,6 +262,9 @@ export default function Profile() {
           
         </form>
       </div>
+      {showIdCard && (
+        <DigitalIdCardModal user={{ ...currentUser, ...form }} onClose={() => setShowIdCard(false)} />
+      )}
     </div>
   );
 }
