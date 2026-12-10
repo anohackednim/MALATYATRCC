@@ -215,7 +215,7 @@ export const AppProvider = ({ children }) => {
               `${notif.title}${notif.body ? `\n${notif.body}` : ''}`,
               {
                 id: notif.tag || `trcc-live-${docId}`,
-                duration: 6000,
+                duration: 12000,
                 style: {
                   background: '#111111',
                   color: '#ffffff',
