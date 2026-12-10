@@ -5,7 +5,7 @@ import RoadsideSosModal from './RoadsideSosModal';
 import { useApp } from '../context/AppContext';
 import {
   LayoutDashboard, Users, MapPin, Megaphone,
-  CalendarCheck, Wallet, LogOut, ChevronRight, Cake, ScrollText, Menu, X, Archive, Lightbulb, ShieldAlert, Crown, HeartHandshake, AlertTriangle
+  CalendarCheck, Wallet, LogOut, ChevronRight, Cake, ScrollText, Menu, X, Archive, Lightbulb, ShieldAlert, Crown, HeartHandshake, AlertTriangle, Bell, CheckCheck
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import toast from 'react-hot-toast';
@@ -80,13 +80,16 @@ const NAV = [
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentUser, logout, hasRole, announcements, users, memberOfMonth, feedbacks, broadcastNotification } = useApp();
+  const { currentUser, logout, hasRole, announcements, users, memberOfMonth, feedbacks, notifications, broadcastNotification } = useApp();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showMotm, setShowMotm] = useState(false);
   const [motmUser, setMotmUser] = useState(null);
   const [showOnlineModal, setShowOnlineModal] = useState(false);
   const [showSosModal, setShowSosModal] = useState(false);
+  const [showNotifModal, setShowNotifModal] = useState(false);
   const [lastSeenAnnId, setLastSeenAnnId] = useState(() => Number(localStorage.getItem('trcc_seen_ann_id') || '0'));
+  const [lastSeenNotifAt, setLastSeenNotifAt] = useState(() => Number(localStorage.getItem('trcc_seen_notif_at') || '0'));
+  const [prevSeenNotifAt, setPrevSeenNotifAt] = useState(() => Number(localStorage.getItem('trcc_seen_notif_at') || '0'));
   const mainScrollRef = useRef(null);
   const lastSaluteIdxRef = useRef(-1);
 
@@ -305,6 +308,45 @@ export default function Layout() {
   }, [users, tick]);
   const onlineCount = activeUsersList.length;
 
+  const visibleNotifications = useMemo(() => {
+    return (notifications || []).filter((n) => {
+      if (!n || !n.title) return false;
+      if (Array.isArray(n.targetRoles) && n.targetRoles.length > 0) {
+        return hasRole(n.targetRoles);
+      }
+      return true;
+    });
+  }, [notifications, hasRole]);
+
+  const unreadNotifCount = useMemo(() => {
+    return visibleNotifications.filter((n) => {
+      const ts = n.createdAt ? new Date(n.createdAt).getTime() : Number(n.id || 0);
+      return ts > lastSeenNotifAt;
+    }).length;
+  }, [visibleNotifications, lastSeenNotifAt]);
+
+  const handleOpenNotifications = () => {
+    setPrevSeenNotifAt(lastSeenNotifAt);
+    setShowNotifModal(true);
+    const latestTs = visibleNotifications.reduce((max, n) => {
+      const ts = n.createdAt ? new Date(n.createdAt).getTime() : Number(n.id || 0);
+      return Math.max(max, ts);
+    }, Date.now());
+    localStorage.setItem('trcc_seen_notif_at', String(latestTs));
+    setLastSeenNotifAt(latestTs);
+  };
+
+  const formatNotifTime = (isoOrId) => {
+    const ms = typeof isoOrId === 'string' ? new Date(isoOrId).getTime() : Number(isoOrId || 0);
+    if (!ms || Number.isNaN(ms)) return '';
+    const diffMin = Math.floor((Date.now() - ms) / 60000);
+    if (diffMin < 1) return 'Az önce';
+    if (diffMin < 60) return `${diffMin} dk önce`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr} sa önce`;
+    return new Date(ms).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' }) + ' ' + new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  };
+
   return (
     <div className="flex flex-col md:flex-row h-[100dvh] bg-[#080808] overflow-hidden relative">
       
@@ -320,7 +362,20 @@ export default function Layout() {
         >
           <Menu size={24} />
         </button>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={handleOpenNotifications}
+            className="relative w-9 h-9 rounded-xl bg-[#141414] border border-[#222] text-[#ccc] active:bg-[#222] hover:border-[#efbc4b55] hover:text-[#efbc4b] flex items-center justify-center cursor-pointer transition-colors"
+            aria-label="Bildirimler"
+            title="Bildirimler"
+          >
+            <Bell size={17} />
+            {unreadNotifCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#e40615] text-white text-[9px] font-bold flex items-center justify-center shadow-[0_0_8px_rgba(228,6,21,0.7)]">
+                {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
+              </span>
+            )}
+          </button>
           <div className="flex flex-col items-end">
             <div className="font-stencil text-[#efbc4b] text-sm leading-none">malatyatrcc</div>
             <div className="text-[10px] text-[#888] font-stencil mt-1 flex items-center gap-1.5 cursor-pointer hover:text-white" onClick={() => setShowOnlineModal(true)}>
@@ -459,6 +514,19 @@ export default function Layout() {
               <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse"></span>
               <span className="text-[#16a34a]">{onlineCount} online</span>
             </div>
+            <button
+              onClick={handleOpenNotifications}
+              className="relative w-9 h-9 rounded-xl bg-[#141414] border border-[#222] text-[#999] hover:border-[#efbc4b55] hover:text-[#efbc4b] flex items-center justify-center cursor-pointer transition-colors"
+              aria-label="Bildirimler"
+              title="Bildirimler"
+            >
+              <Bell size={16} />
+              {unreadNotifCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#e40615] text-white text-[9px] font-bold flex items-center justify-center shadow-[0_0_8px_rgba(228,6,21,0.7)]">
+                  {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
+                </span>
+              )}
+            </button>
           </div>
         </header>
 
@@ -575,6 +643,84 @@ export default function Layout() {
           </div>
         )}
         {showSosModal && <RoadsideSosModal onClose={() => setShowSosModal(false)} />}
+
+        {/* Bildirim Merkezi Modalı (Zil) */}
+        {showNotifModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4" onClick={() => setShowNotifModal(false)}>
+            <div
+              className="bg-[#0d0d0d] border border-[#242424] rounded-2xl w-full max-w-md max-h-[82vh] flex flex-col overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.9)] fade-in"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-5 py-4 border-b border-[#1c1c1c] bg-[#111]">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[#efbc4b18] border border-[#efbc4b44] flex items-center justify-center text-[#efbc4b]">
+                    <Bell size={16} />
+                  </div>
+                  <div>
+                    <div className="font-stencil text-[#efbc4b] text-base leading-none">BİLDİRİMLER</div>
+                    <div className="text-[10px] text-[#666] mt-0.5">Son {visibleNotifications.length} kayıt</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] text-[#4ade80] font-stencil flex items-center gap-1 px-2 py-1 rounded-md bg-[#16a34a15] border border-[#16a34a33]">
+                    <CheckCheck size={12} /> Okundu
+                  </span>
+                  <button
+                    onClick={() => setShowNotifModal(false)}
+                    className="w-8 h-8 rounded-lg bg-[#1a1a1a] text-[#777] hover:text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
+                {visibleNotifications.length === 0 ? (
+                  <div className="text-center py-14 space-y-2">
+                    <Bell size={32} className="mx-auto text-[#262626]" />
+                    <div className="font-stencil text-sm text-[#555]">Henüz bildirim bulunmuyor.</div>
+                  </div>
+                ) : (
+                  visibleNotifications.map((n) => {
+                    const ts = n.createdAt ? new Date(n.createdAt).getTime() : Number(n.id || 0);
+                    const isFresh = ts > prevSeenNotifAt;
+                    return (
+                      <div
+                        key={n.docId || n.id}
+                        onClick={() => {
+                          setShowNotifModal(false);
+                          if (n.url && n.url.startsWith('/')) {
+                            navigate(n.url);
+                            scrollMainToTop();
+                          }
+                        }}
+                        className={`p-3 rounded-xl border transition-colors cursor-pointer ${
+                          isFresh
+                            ? 'bg-[#efbc4b0d] border-[#efbc4b44] hover:border-[#efbc4b88]'
+                            : 'bg-[#121212] border-[#1e1e1e] hover:border-[#333]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className={`text-xs font-semibold leading-snug ${isFresh ? 'text-[#efbc4b]' : 'text-white'}`}>
+                            {n.title}
+                          </div>
+                          <span className="text-[10px] text-[#666] font-mono whitespace-nowrap flex-shrink-0">
+                            {formatNotifTime(n.createdAt || n.id)}
+                          </span>
+                        </div>
+                        {n.body && (
+                          <div className="text-xs text-[#aaa] mt-1 leading-relaxed">
+                            {n.body}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

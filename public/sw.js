@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────
 // iOS 16.4+, Android Chrome, Firefox, Edge uyumlu
 
-const CACHE_VERSION = 'trcc-v5';
+const CACHE_VERSION = 'trcc-v6';
 const CACHE_ASSETS = ['/'];
 
 // ── Kurulum: Cache hazırla ve eski ana ekran kurulumlarının otomatik güncellenmesi için hemen aktif ol ──
@@ -122,7 +122,14 @@ self.addEventListener('push', (event) => {
   };
 
   event.waitUntil(
-    self.registration.showNotification(title, options)
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      // Kullanıcı şu an uygulamanın içindeyse (ekran açık ve odaklanmış) uygulama içi baloncuk zaten gösteriliyor; telefona çift düşmesin
+      const hasFocusedApp = clientList.some(
+        (c) => c.url.includes(self.location.origin) && c.visibilityState === 'visible' && c.focused
+      );
+      if (hasFocusedApp) return;
+      return self.registration.showNotification(title, options);
+    })
   );
 });
 

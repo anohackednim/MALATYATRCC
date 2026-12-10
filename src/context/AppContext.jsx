@@ -59,6 +59,7 @@ export const AppProvider = ({ children }) => {
   const [yearlyArchivesLoaded, setYearlyArchivesLoaded] = useState(false);
   const [archivedUsers, setArchivedUsers] = useState([]);
   const [adminLogs, setAdminLogs] = useState([]);
+  const [notifications, setNotifications] = useState([]);
 
   const notifInitializedRef = useRef(false);
   const seenNotifIdsRef = useRef(new Set());
@@ -177,8 +178,11 @@ export const AppProvider = ({ children }) => {
       setYearlyArchivesLoaded(true);
     });
     const unsubNotifs = onSnapshot(
-      query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(15)),
+      query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(50)),
       snap => {
+        const list = snap.docs.map(d => ({ ...d.data(), docId: d.id }));
+        setNotifications(list);
+
         // İlk yüklemede eski bildirimleri işaretle, ekrana yağdırma
         if (!notifInitializedRef.current) {
           snap.docs.forEach(d => seenNotifIdsRef.current.add(d.id));
@@ -209,39 +213,43 @@ export const AppProvider = ({ children }) => {
             if (!allowed) return;
           }
 
-          // Uygulama açıkken ekranda anında görünen şık canlı bildirim kartı (OS foreground bildirimini bastırsa bile görünür)
-          try {
-            toast(
-              `${notif.title}${notif.body ? `\n${notif.body}` : ''}`,
-              {
-                id: notif.tag || `trcc-live-${docId}`,
-                duration: 12000,
-                style: {
-                  background: '#111111',
-                  color: '#ffffff',
-                  border: '1px solid #efbc4b',
-                  boxShadow: '0 12px 32px rgba(0,0,0,0.85)',
-                  fontSize: '13px',
-                  lineHeight: '1.4',
-                  maxWidth: '380px',
-                  whiteSpace: 'pre-line',
-                  textAlign: 'center',
-                },
-              }
-            );
-          } catch (_) {}
+          const isAppVisible = typeof document !== 'undefined' && document.visibilityState === 'visible';
 
-          // PWA / Cihaz sistem bildirimi gönder (izin verilmişse)
-          try {
-            if (typeof window !== 'undefined' && typeof window.__trccNotify === 'function') {
-              window.__trccNotify({
-                title: notif.title,
-                body: notif.body || '',
-                url: notif.url || '/',
-                tag: notif.tag || `trcc-live-${docId}`
-              });
-            }
-          } catch (_) {}
+          if (isAppVisible) {
+            // Uygulama içindeyken sadece şık baloncuk bildirimi göster (telefona çift düşmesin)
+            try {
+              toast(
+                `${notif.title}${notif.body ? `\n${notif.body}` : ''}`,
+                {
+                  id: notif.tag || `trcc-live-${docId}`,
+                  duration: 12000,
+                  style: {
+                    background: '#111111',
+                    color: '#ffffff',
+                    border: '1px solid #efbc4b',
+                    boxShadow: '0 12px 32px rgba(0,0,0,0.85)',
+                    fontSize: '13px',
+                    lineHeight: '1.4',
+                    maxWidth: '380px',
+                    whiteSpace: 'pre-line',
+                    textAlign: 'center',
+                  },
+                }
+              );
+            } catch (_) {}
+          } else {
+            // Uygulama arka plandaysa cihaz sistem bildirimi gönder (izin verilmişse)
+            try {
+              if (typeof window !== 'undefined' && typeof window.__trccNotify === 'function') {
+                window.__trccNotify({
+                  title: notif.title,
+                  body: notif.body || '',
+                  url: notif.url || '/',
+                  tag: notif.tag || `trcc-live-${docId}`
+                });
+              }
+            } catch (_) {}
+          }
         });
       }
     );
@@ -1543,7 +1551,7 @@ export const AppProvider = ({ children }) => {
     yearlyArchives, generateYearlyReport, runYearEndRollover,
     archivedUsers, updateArchivedUser, deleteArchivedUser,
     adminLogs, addAdminLog, rollbackAdminLog,
-    broadcastNotification
+    notifications, broadcastNotification
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
