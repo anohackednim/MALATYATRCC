@@ -36,7 +36,7 @@ if (typeof window !== 'undefined') {
 
 // ─────────────────────────────────────────────────────────────────────
 export default function PWANotificationManager() {
-  const { currentUser } = useApp();
+  const { currentUser, users } = useApp();
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [showNotificationPrompt, setShowNotificationPrompt] = useState(false);
   const [permissionState, setPermissionState] = useState(() => {
@@ -66,7 +66,8 @@ export default function PWANotificationManager() {
       });
 
       if (!token) return;
-      const docId = (user.docId || user.id).toString();
+      const matchedUser = (users || []).find((u) => String(u.id) === String(user.id));
+      const docId = (matchedUser?.docId || user.docId || user.id).toString();
       const cacheKey = `${docId}:${token}`;
       if (registeredTokenRef.current === cacheKey) return;
 
@@ -75,7 +76,7 @@ export default function PWANotificationManager() {
     } catch (err) {
       console.warn('FCM token kaydı atlandı:', err?.message || err);
     }
-  }, []);
+  }, [users]);
 
   useEffect(() => {
     if (currentUser && permissionState === 'granted') {

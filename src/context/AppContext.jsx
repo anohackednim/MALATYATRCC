@@ -209,6 +209,27 @@ export const AppProvider = ({ children }) => {
             if (!allowed) return;
           }
 
+          // Uygulama açıkken ekranda anında görünen şık canlı bildirim kartı (OS foreground bildirimini bastırsa bile görünür)
+          try {
+            toast(
+              `${notif.title}${notif.body ? `\n${notif.body}` : ''}`,
+              {
+                id: notif.tag || `trcc-live-${docId}`,
+                duration: 6000,
+                style: {
+                  background: '#111111',
+                  color: '#ffffff',
+                  border: '1px solid #efbc4b',
+                  boxShadow: '0 12px 32px rgba(0,0,0,0.85)',
+                  fontSize: '13px',
+                  lineHeight: '1.4',
+                  maxWidth: '380px',
+                  whiteSpace: 'pre-line',
+                },
+              }
+            );
+          } catch (_) {}
+
           // PWA / Cihaz sistem bildirimi gönder (izin verilmişse)
           try {
             if (typeof window !== 'undefined' && typeof window.__trccNotify === 'function') {
