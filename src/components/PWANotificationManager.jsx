@@ -82,6 +82,18 @@ export default function PWANotificationManager() {
     if (currentUser && permissionState === 'granted') {
       syncFcmToken(currentUser);
     }
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        if (registrationRef.current) {
+          registrationRef.current.update().catch(() => {});
+        }
+        if (currentUser && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          syncFcmToken(currentUser);
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, [currentUser, permissionState, syncFcmToken]);
 
   const isIOS = typeof navigator !== 'undefined' &&
@@ -93,14 +105,15 @@ export default function PWANotificationManager() {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
     let refreshing = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
 
-    // Mevcut controller değişince (= yeni SW aktif oldu) yenile
+    // Eski ana ekran kurulumu yeni sürüme geçince (controllerchange) silip yeniden yüklemeden otomatik tazele
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!refreshing) {
-        refreshing = true;
-        // Otomatik yenileme yerine, güncelleme banner'ı göster
-        // (Eğer updateAvailable zaten true ise kullanıcı zaten gördü)
-      }
+      if (!hadController || refreshing) return;
+      if (sessionStorage.getItem('trcc_sw_auto_reloaded')) return;
+      refreshing = true;
+      sessionStorage.setItem('trcc_sw_auto_reloaded', '1');
+      window.location.reload();
     });
 
     // Mesaj kanalı - SW'dan mesaj dinle

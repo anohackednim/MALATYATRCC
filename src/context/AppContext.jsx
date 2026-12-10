@@ -225,6 +225,7 @@ export const AppProvider = ({ children }) => {
                   lineHeight: '1.4',
                   maxWidth: '380px',
                   whiteSpace: 'pre-line',
+                  textAlign: 'center',
                 },
               }
             );
@@ -298,6 +299,35 @@ export const AppProvider = ({ children }) => {
     return () => { if (interval) clearInterval(interval); };
   }, [currentUser?.docId, currentUser?.id]);
 
+  // Otomatik oturumla (şifre girmeden) panele giren / çevrimiçi olan üye bildirimi (20 dk spam korumalı)
+  useEffect(() => {
+    if (!currentUser || !currentUser.id || users.length === 0) return;
+
+    const notifyOnlineIfNeeded = () => {
+      try {
+        const now = Date.now();
+        const lastAt = Number(localStorage.getItem('trcc_last_online_notify_at') || '0');
+        if (now - lastAt < 20 * 60 * 1000) return;
+        localStorage.setItem('trcc_last_online_notify_at', String(now));
+        broadcastNotification({
+          title: '🟢 TRCC Malatya • Çevrimiçi',
+          body: `${(currentUser.nick || 'Bir üye').toUpperCase()} panelde çevrimiçi oldu.`,
+          url: '/',
+          excludeUserId: currentUser.id,
+        });
+      } catch (_) {}
+    };
+
+    notifyOnlineIfNeeded();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        notifyOnlineIfNeeded();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [currentUser?.id, users.length]);
+
   // Geçerli kullanıcı senkronizasyonu - docId veya id ile eşleştir
   useEffect(() => {
     if (currentUser) {
@@ -332,6 +362,7 @@ export const AppProvider = ({ children }) => {
     localStorage.setItem('trcc_currentUser', JSON.stringify(updated));
 
     // Diğer tüm çevrimiçi/bildirim izni açık üyelere giriş bildirimi gönder
+    localStorage.setItem('trcc_last_online_notify_at', String(Date.now()));
     broadcastNotification({
       title: '🏍️ TRCC Malatya • Giriş Bildirimi',
       body: `${(user.nick || 'Bir üye').toUpperCase()} panele giriş yaptı.`,

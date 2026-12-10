@@ -123,7 +123,7 @@ export default function App() {
       <AppProvider>
         <BrowserRouter>
           <Toaster
-            position="top-right"
+            position="top-center"
             toastOptions={{
               style: { background: '#111', color: '#fff', border: '1px solid #222', fontSize: '13px' },
               success: { iconTheme: { primary: '#efbc4b', secondary: '#000' } },

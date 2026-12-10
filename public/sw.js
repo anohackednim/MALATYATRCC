@@ -2,11 +2,12 @@
 // ─────────────────────────────────────────────────────
 // iOS 16.4+, Android Chrome, Firefox, Edge uyumlu
 
-const CACHE_VERSION = 'trcc-v4';
+const CACHE_VERSION = 'trcc-v5';
 const CACHE_ASSETS = ['/'];
 
-// ── Kurulum: Cache hazırla (yeni sürümde güncelleme banner'ının tetiklenmesi için skipWaiting kullanıcı onayına bırakılır) ──
+// ── Kurulum: Cache hazırla ve eski ana ekran kurulumlarının otomatik güncellenmesi için hemen aktif ol ──
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_VERSION).then((cache) => {
       return cache.addAll(CACHE_ASSETS);
