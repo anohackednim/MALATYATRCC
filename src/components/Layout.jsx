@@ -8,6 +8,58 @@ import {
   CalendarCheck, Wallet, LogOut, ChevronRight, Cake, ScrollText, Menu, X, Archive, Lightbulb, ShieldAlert, Crown, HeartHandshake, AlertTriangle
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import toast from 'react-hot-toast';
+
+const SECRET_SALUTES = [
+  (nick) => ({
+    title: `🏍️ ${nick} Tüm Kardeşlere Selam Gönderdi!`,
+    body: 'Tekeriniz düz bassın, yolunuz açık olsun TRCC Malatya! Birimiz Hepimiz!',
+  }),
+  (nick) => ({
+    title: `🔥 ${nick}'dan Kardeşlik Selamı!`,
+    body: 'Gaz kolu hep açık, muhabbetiniz daim olsun kardeşler. Malatya\'dan selamlar!',
+  }),
+  (nick) => ({
+    title: `⚡ ${nick} Korna Çaldı, Selam Var!`,
+    body: 'V-Twin sesi gibi güçlü, dostluk gibi sağlam bir gün olsun tüm aileye!',
+  }),
+  (nick) => ({
+    title: `🦅 ${nick} Kartal Bakışıyla Selamlıyor!`,
+    body: 'Asfaltın hakkını veren tüm TRCC Malatya ailesine kucak dolusu selamlar!',
+  }),
+  (nick) => ({
+    title: `🛣️ ${nick}'dan Yoldaki Tüm Kardeşlere!`,
+    body: 'Rüzgarınız serin, yolunuz açık, tekeriniz hep düz bassın!',
+  }),
+  (nick) => ({
+    title: `💛 ${nick} Tüm Ekibi Selamladı!`,
+    body: 'Birimiz hepimiz, hepimiz birimiz için! Keyifli günler TRCC Malatya!',
+  }),
+  (nick) => ({
+    title: `🏁 ${nick} Gazı Kökledi, Selam Bıraktı!`,
+    body: 'Depolar dolu, lastikler sıcak, yüzler gülsün kardeşler!',
+  }),
+  (nick) => ({
+    title: `🤝 ${nick}'dan Sıcak Bir Chopper Selamı!`,
+    body: 'Nerede olursanız olun kalbimiz bir, yolumuz bir. Selam olsun tüm aileye!',
+  }),
+  (nick) => ({
+    title: `🌅 ${nick} Güne Selam Çaktı!`,
+    body: 'Kazasız belasız, bol kilometreli, keyifli sürüşler diler!',
+  }),
+  (nick) => ({
+    title: `🔊 ${nick} Egzozdan Selam Verdi!`,
+    body: 'TRCC Malatya ruhu her yerde! Tüm kardeşlere hayırlı ve keyifli günler!',
+  }),
+  (nick) => ({
+    title: `🛡️ ${nick} Konvoyun Tümüne Selam Yolladı!`,
+    body: 'Omuz omuza, teker tekere nice kilometrelere... Birimiz Hepimiz!',
+  }),
+  (nick) => ({
+    title: `✨ ${nick} Sizi Andı, Selam Gönderdi!`,
+    body: 'Yelekler hazır, gönüller bir! Tüm TRCC Malatya ailesine selamlar!',
+  }),
+];
 
 const NAV = [
   { path: '/',             icon: LayoutDashboard, label: 'Genel Bakış',       exact: true,  roles: null },
@@ -28,7 +80,7 @@ const NAV = [
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentUser, logout, hasRole, announcements, users, memberOfMonth, feedbacks } = useApp();
+  const { currentUser, logout, hasRole, announcements, users, memberOfMonth, feedbacks, broadcastNotification } = useApp();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showMotm, setShowMotm] = useState(false);
   const [motmUser, setMotmUser] = useState(null);
@@ -36,6 +88,37 @@ export default function Layout() {
   const [showSosModal, setShowSosModal] = useState(false);
   const [lastSeenAnnId, setLastSeenAnnId] = useState(() => Number(localStorage.getItem('trcc_seen_ann_id') || '0'));
   const mainScrollRef = useRef(null);
+  const lastSaluteIdxRef = useRef(-1);
+
+  const handleSecretLogoSalute = async () => {
+    if (!currentUser || !broadcastNotification) return;
+    const now = Date.now();
+    const lastSent = Number(localStorage.getItem('trcc_last_salute_at') || '0');
+    const waitSec = Math.ceil((45000 - (now - lastSent)) / 1000);
+    if (now - lastSent < 45000) {
+      toast(`Selamın az önce yola çıktı, ${waitSec} sn sonra tekrar gönderebilirsin! 🏍️`, { icon: '⏳' });
+      return;
+    }
+
+    let idx = Math.floor(Math.random() * SECRET_SALUTES.length);
+    if (idx === lastSaluteIdxRef.current && SECRET_SALUTES.length > 1) {
+      idx = (idx + 1) % SECRET_SALUTES.length;
+    }
+    lastSaluteIdxRef.current = idx;
+    localStorage.setItem('trcc_last_salute_at', String(now));
+
+    const nick = (currentUser.nick || currentUser.name || 'Bir Kardeş').toString().trim().toUpperCase();
+    const salute = SECRET_SALUTES[idx](nick);
+
+    await broadcastNotification({
+      title: salute.title,
+      body: salute.body,
+      url: '/',
+      excludeUserId: currentUser.id,
+    });
+
+    toast.success(`Tüm kardeşlere selamın iletildi! (${salute.title})`, { duration: 3500 });
+  };
 
   const scrollMainToTop = () => {
     if (mainScrollRef.current) {
@@ -246,7 +329,12 @@ export default function Layout() {
               <span className="text-[#16a34a]">ONLİNE: {onlineCount}</span>
             </div>
           </div>
-          <img src="/logo-malatya.png" alt="Logo" className="w-8 h-8 object-contain drop-shadow-[0_0_10px_rgba(239,188,75,0.2)]" />
+          <img
+            src="/logo-malatya.png"
+            alt="Logo"
+            onClick={handleSecretLogoSalute}
+            className="w-8 h-8 object-contain drop-shadow-[0_0_10px_rgba(239,188,75,0.2)] cursor-pointer active:scale-90 transition-transform select-none"
+          />
         </div>
       </div>
 
@@ -275,7 +363,8 @@ export default function Layout() {
             <img
               src="/logo-malatya.png"
               alt="TRCC Malatya"
-              className="w-full h-full object-contain drop-shadow-[0_0_20px_rgba(239,188,75,0.25)]"
+              onClick={handleSecretLogoSalute}
+              className="w-full h-full object-contain drop-shadow-[0_0_20px_rgba(239,188,75,0.25)] cursor-pointer active:scale-95 transition-transform select-none"
               onError={e => { e.target.style.display = 'none'; }}
             />
           </div>
