@@ -173,7 +173,11 @@ export default function Archive() {
         {['Etkinlikler', 'Duyurular', 'Toplantılar', 'Ayın Üyesi', 'Kardeşlik Köprüsü', 'Eski Üyeler', 'Yıllık Rapor'].map(tab => (
           <button 
             key={tab}
-            onClick={() => setActiveTab(tab)} 
+            onClick={() => {
+              setActiveTab(tab);
+              const mainEl = document.querySelector('[data-main-scroll="true"]');
+              if (mainEl) mainEl.scrollTop = 0;
+            }} 
             className={`pb-3 font-stencil text-sm transition-colors flex items-center gap-1.5 flex-shrink-0 cursor-pointer ${activeTab === tab ? 'border-b-2 border-[#efbc4b] text-[#efbc4b]' : 'text-[#555] hover:text-[#888]'}`}
           >
             <span>{tab.toUpperCase()}</span>

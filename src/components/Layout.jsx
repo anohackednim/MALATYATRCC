@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import BirthdayCelebration from './BirthdayCelebration';
 import RoadsideSosModal from './RoadsideSosModal';
@@ -35,6 +35,18 @@ export default function Layout() {
   const [showOnlineModal, setShowOnlineModal] = useState(false);
   const [showSosModal, setShowSosModal] = useState(false);
   const [lastSeenAnnId, setLastSeenAnnId] = useState(() => Number(localStorage.getItem('trcc_seen_ann_id') || '0'));
+  const mainScrollRef = useRef(null);
+
+  const scrollMainToTop = () => {
+    if (mainScrollRef.current) {
+      mainScrollRef.current.scrollTop = 0;
+    }
+    window.scrollTo(0, 0);
+  };
+
+  useEffect(() => {
+    scrollMainToTop();
+  }, [location.pathname, location.search]);
 
   const handleLogout = () => {
     logout();
@@ -283,7 +295,7 @@ export default function Layout() {
               key={path}
               to={path}
               end={exact}
-              onClick={() => setIsMobileMenuOpen(false)}
+              onClick={() => { setIsMobileMenuOpen(false); scrollMainToTop(); }}
               className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
             >
               <Icon size={15} />
@@ -296,7 +308,7 @@ export default function Layout() {
           ))}
           <NavLink
             to="/feedbacks"
-            onClick={() => setIsMobileMenuOpen(false)}
+            onClick={() => { setIsMobileMenuOpen(false); scrollMainToTop(); }}
             className={({ isActive }) => `nav-link !text-[#efbc4b] hover:!bg-[#efbc4b11] text-left ${isActive ? 'bg-[#efbc4b22]' : ''}`}
           >
             <Lightbulb size={15} />
@@ -332,7 +344,7 @@ export default function Layout() {
             </div>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => { navigate('/profile'); setIsMobileMenuOpen(false); }} className="btn-outline btn-full btn-sm">
+            <button onClick={() => { navigate('/profile'); setIsMobileMenuOpen(false); scrollMainToTop(); }} className="btn-outline btn-full btn-sm">
               Profilim
             </button>
             <button onClick={handleLogout} className="btn-ghost btn-full btn-sm bg-[#1a1a1a]">
@@ -374,7 +386,7 @@ export default function Layout() {
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar">
+        <div ref={mainScrollRef} data-main-scroll="true" className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar">
           <div className="max-w-screen-xl mx-auto">
             <Outlet />
           </div>
