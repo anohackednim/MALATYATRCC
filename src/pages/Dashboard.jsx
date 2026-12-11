@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { ShieldAlert, Users, Bike, MapPin, ChevronRight, ChevronUp, ChevronDown, CheckCircle2, XCircle, HelpCircle, Megaphone, X, Calendar, Wallet, TrendingUp, Trash2, Cloud, Sun, CloudRain, Snowflake, ScrollText, BookOpen, Crown } from 'lucide-react';
+import { ShieldAlert, Users, Bike, MapPin, ChevronRight, ChevronUp, ChevronDown, CheckCircle2, XCircle, HelpCircle, Megaphone, X, Calendar, Wallet, TrendingUp, Trash2, Cloud, Sun, CloudRain, Snowflake, ScrollText, BookOpen, Crown, MessageCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GENEL_TUZUK_KURALLARI, IC_TUZUK_KURALLARI } from '../data/rulesData';
 
@@ -162,6 +162,26 @@ export default function Dashboard() {
       }
     }
   }, [memberOfMonth, users, announcements, currentMonthStr, isPresident]);
+
+  const handleShareAnnouncementWhatsApp = (ann) => {
+    const isEv = ann.isEvent !== false && !isMotmAnnouncement(ann);
+    const dateText = ann.date
+      ? (ann.date.includes('T')
+          ? new Date(ann.date).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
+            ' — ' +
+            new Date(ann.date).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+          : new Date(ann.date).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))
+      : null;
+    const lines = [
+      isEv ? '📅 *TRCC MALATYA ETKİNLİK DUYURUSU*' : '📢 *TRCC MALATYA DUYURU*',
+      ann.title ? `📌 *${ann.title.toUpperCase()}*` : null,
+      dateText ? `🗓️ *Tarih:* ${dateText}` : null,
+      ann.location ? `📍 *Buluşma Yeri:* ${ann.location}` : null,
+      ann.desc ? `\n${ann.desc}` : null,
+      '\n— TRCC MALATYA • BİRİMİZ HEPİMİZ 🏍️',
+    ].filter(Boolean);
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
+  };
 
   // Aktif duyurular: tarihi bugün/geçmiş olmayan, tam datetime karşılaştırması ile (Ayın Üyesi belirlenen bitiş gününe kadar aktif kalır)
   const activeAnnouncements = announcements.filter(a => {
@@ -617,6 +637,14 @@ export default function Dashboard() {
                           <div className="flex items-center justify-between mb-1">
                             <span className="font-stencil text-xs text-[#efbc4b]">{ann.author}</span>
                             <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => handleShareAnnouncementWhatsApp(ann)}
+                                className="px-2 py-0.5 rounded-md bg-[#16a34a1a] border border-[#16a34a55] text-[#4ade80] hover:bg-[#16a34a] hover:text-white transition-colors flex items-center gap-1 text-[10px] font-stencil cursor-pointer"
+                                title="WhatsApp Grubunda Paylaş"
+                              >
+                                <MessageCircle size={11} />
+                                <span>WP</span>
+                              </button>
                               <span className="text-xs text-[#555] font-stencil">{new Date(ann.date).toLocaleDateString('tr-TR')}</span>
                               {canAnnounce && (
                                 <button onClick={() => {

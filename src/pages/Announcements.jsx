@@ -35,8 +35,8 @@ export default function Announcements() {
 
   const closeForm = () => { setFormType(null); setEditId(null); };
 
-  const handleSubmitEvent = (e) => {
-    e.preventDefault();
+  const handleSubmitEvent = (e, alsoShareWhatsApp = false) => {
+    if (e) e.preventDefault();
     if (!eventForm.title.trim()) { toast.error('Başlık zorunlu.'); return; }
     const data = { ...eventForm, isEvent: true };
     if (editId) {
@@ -46,11 +46,14 @@ export default function Announcements() {
       addAnnouncement(data, currentUser.nick);
       toast.success('Etkinlik yayınlandı! Tüm üyeler görecek.');
     }
+    if (alsoShareWhatsApp) {
+      handleShareWhatsApp(data);
+    }
     closeForm();
   };
 
-  const handleSubmitAnn = (e) => {
-    e.preventDefault();
+  const handleSubmitAnn = (e, alsoShareWhatsApp = false) => {
+    if (e) e.preventDefault();
     if (!annForm.title.trim()) { toast.error('Başlık zorunlu.'); return; }
     const data = { ...annForm, isEvent: false };
     if (editId) {
@@ -59,6 +62,9 @@ export default function Announcements() {
     } else {
       addAnnouncement(data, currentUser.nick);
       toast.success('Duyuru yayınlandı! Tüm üyeler görecek.');
+    }
+    if (alsoShareWhatsApp) {
+      handleShareWhatsApp(data);
     }
     closeForm();
   };
@@ -147,7 +153,8 @@ export default function Announcements() {
       ann.desc ? `\n${ann.desc}` : null,
       `\n— TRCC MALATYA • BİRİMİZ HEPİMİZ 🏍️`,
     ].filter(Boolean);
-    window.open(`https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
+    const wpUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(lines.join('\n'))}`;
+    window.open(wpUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -239,8 +246,15 @@ export default function Announcements() {
                   placeholder="Rota, güzergah, önemli notlar..."
                 />
               </div>
-              <div className="flex gap-3 justify-end">
+              <div className="flex flex-wrap gap-2 justify-end">
                 <button type="button" onClick={closeForm} className="btn-outline">İptal</button>
+                <button
+                  type="button"
+                  onClick={() => handleSubmitEvent(null, true)}
+                  className="btn-outline border-[#16a34a66] bg-[#16a34a18] text-[#4ade80] hover:bg-[#16a34a] hover:text-white"
+                >
+                  <MessageCircle size={14} /> Yayınla &amp; WhatsApp'ta Paylaş
+                </button>
                 <button type="submit" className="btn-gold">
                   <Calendar size={14} /> {editId ? 'Güncelle' : 'Etkinlik Yayınla'}
                 </button>
@@ -296,8 +310,15 @@ export default function Announcements() {
                   required
                 />
               </div>
-              <div className="flex gap-3 justify-end">
+              <div className="flex flex-wrap gap-2 justify-end">
                 <button type="button" onClick={closeForm} className="btn-outline">İptal</button>
+                <button
+                  type="button"
+                  onClick={() => handleSubmitAnn(null, true)}
+                  className="btn-outline border-[#16a34a66] bg-[#16a34a18] text-[#4ade80] hover:bg-[#16a34a] hover:text-white"
+                >
+                  <MessageCircle size={14} /> Yayınla &amp; WhatsApp'ta Paylaş
+                </button>
                 <button type="submit" className="btn-gold">
                   <Bell size={14} /> {editId ? 'Güncelle' : 'Duyuru Yayınla'}
                 </button>
@@ -370,13 +391,14 @@ export default function Announcements() {
                             {ann.title}
                           </h3>
                         </div>
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <button
                             onClick={() => handleShareWhatsApp(ann)}
-                            className="btn-ghost p-1.5 text-[#16a34a] hover:bg-[#16a34a22]"
-                            title="WhatsApp'ta Paylaş"
+                            className="px-2.5 py-1 rounded-lg bg-[#16a34a1a] border border-[#16a34a55] text-[#4ade80] hover:bg-[#16a34a] hover:text-white transition-colors flex items-center gap-1 text-[11px] font-stencil cursor-pointer"
+                            title="WhatsApp Grubunda Paylaş"
                           >
-                            <MessageCircle size={15} />
+                            <MessageCircle size={13} />
+                            <span>WhatsApp</span>
                           </button>
                           {canPost && (
                             <>
