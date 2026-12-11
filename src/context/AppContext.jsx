@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { db } from '../config/firebase';
-import { collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDoc, writeBatch, query, orderBy, limit } from 'firebase/firestore';
+import { collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDoc, writeBatch, query, orderBy, limit, arrayRemove } from 'firebase/firestore';
 import toast from 'react-hot-toast';
 
 const AppContext = createContext();
@@ -72,6 +72,9 @@ export const AppProvider = ({ children }) => {
     usersRef.current = users;
   }, [users]);
 
+  const getActorNick = () =>
+    (currentUserRef.current?.nick || currentUser?.nick || 'Yönetim').toString().trim().toUpperCase();
+
   // Tüm cihazlara (açık PWA + kilitli/kapalı telefonlara FCM Push) canlı bildirim yayınla
   const broadcastNotification = async ({ title, body, url = '/', targetRoles = null, excludeUserId = null }) => {
     try {
@@ -92,6 +95,7 @@ export const AppProvider = ({ children }) => {
       // Kilitli / kapalı telefonlar için Netlify FCM Push Function'ını tetikle
       const allUsers = usersRef.current || [];
       const targetTokens = [];
+      const tokenOwnerDocMap = new Map();
       allUsers.forEach((u) => {
         if (!Array.isArray(u.fcmTokens) || u.fcmTokens.length === 0) return;
         if (excludeUserId && String(u.id) === String(excludeUserId)) return;
@@ -101,8 +105,12 @@ export const AppProvider = ({ children }) => {
           const allowed = isArgeAndPresident || targetRoles.some((r) => uRoles.includes(r));
           if (!allowed) return;
         }
+        const uDocId = getUserDocId(u);
         u.fcmTokens.forEach((t) => {
-          if (t) targetTokens.push(t);
+          if (t) {
+            targetTokens.push(t);
+            tokenOwnerDocMap.set(t, uDocId);
+          }
         });
       });
 
@@ -117,7 +125,19 @@ export const AppProvider = ({ children }) => {
             url,
             tag,
           }),
-        }).catch(() => {});
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && Array.isArray(data.invalidTokens) && data.invalidTokens.length > 0) {
+              data.invalidTokens.forEach((badToken) => {
+                const ownerDocId = tokenOwnerDocMap.get(badToken);
+                if (ownerDocId) {
+                  setDoc(doc(db, 'users', ownerDocId), { fcmTokens: arrayRemove(badToken) }, { merge: true }).catch(() => {});
+                }
+              });
+            }
+          })
+          .catch(() => {});
       }
     } catch (err) {
       console.warn('Bildirim yayını hatası:', err.message);
@@ -133,6 +153,8 @@ export const AppProvider = ({ children }) => {
         const isOnline = u.lastSeen ? (now - new Date(u.lastSeen).getTime() < 6 * 60 * 1000) : false;
         return { ...u, docId: d.id, isOnline };
       });
+      // Senkron ref güncellemesi: ilk açılışta auto-online push'ta boş token yarışını sıfırlar
+      usersRef.current = docs;
       setUsers(docs);
     });
     const unsubRides = onSnapshot(collection(db, 'rides'), snap => {
@@ -238,9 +260,13 @@ export const AppProvider = ({ children }) => {
               );
             } catch (_) {}
           } else {
-            // Uygulama arka plandaysa cihaz sistem bildirimi gönder (izin verilmişse)
+            // Uygulama arka plandaysa ve cihazda aktif FCM Push yoksa yedek olarak yerel SW bildirimi gönder (çift bildirimi engeller)
             try {
-              if (typeof window !== 'undefined' && typeof window.__trccNotify === 'function') {
+              if (
+                typeof window !== 'undefined' &&
+                !window.__trccHasFcmToken &&
+                typeof window.__trccNotify === 'function'
+              ) {
                 window.__trccNotify({
                   title: notif.title,
                   body: notif.body || '',
@@ -307,19 +333,21 @@ export const AppProvider = ({ children }) => {
     return () => { if (interval) clearInterval(interval); };
   }, [currentUser?.docId, currentUser?.id]);
 
-  // Otomatik oturumla (şifre girmeden) panele giren / çevrimiçi olan üye bildirimi (20 dk spam korumalı)
+  // Otomatik oturumla (şifre girmeden) panele giren / çevrimiçi olan üye bildirimi (3 dk spam korumalı)
   useEffect(() => {
     if (!currentUser || !currentUser.id || users.length === 0) return;
 
     const notifyOnlineIfNeeded = () => {
       try {
+        if (!usersRef.current || usersRef.current.length === 0) return;
         const now = Date.now();
         const lastAt = Number(localStorage.getItem('trcc_last_online_notify_at') || '0');
-        if (now - lastAt < 20 * 60 * 1000) return;
+        if (now - lastAt < 3 * 60 * 1000) return;
         localStorage.setItem('trcc_last_online_notify_at', String(now));
+        const nick = (currentUser.nick || 'Bir üye').toString().trim().toUpperCase();
         broadcastNotification({
-          title: '🟢 TRCC Malatya • Çevrimiçi',
-          body: `${(currentUser.nick || 'Bir üye').toUpperCase()} panelde çevrimiçi oldu.`,
+          title: `🟢 ${nick} Çevrimiçi Oldu`,
+          body: `${nick} panele bağlandı.`,
           url: '/',
           excludeUserId: currentUser.id,
         });
@@ -428,9 +456,10 @@ export const AppProvider = ({ children }) => {
   const addUser = async (userData) => {
     const newUser = cleanData({ ...userData, id: Date.now(), password: '123456', totalKm: 0, rideHistory: [], debt: 0 });
     await setDoc(doc(db, 'users', newUser.id.toString()), newUser);
+    const actor = getActorNick();
     broadcastNotification({
-      title: '👤 Yeni Kulüp Üyesi',
-      body: `${(newUser.nick || 'Yeni üye').toUpperCase()} (${newUser.role || 'YTR'}) ailemize katıldı!`,
+      title: `👤 Yeni Üye • ${actor}`,
+      body: `${actor}, ${(newUser.nick || 'Yeni üye').toUpperCase()} (${newUser.role || 'YTR'}) üyesini kulübe ekledi.`,
       url: '/members',
       excludeUserId: currentUser?.id
     });
@@ -545,9 +574,10 @@ export const AppProvider = ({ children }) => {
     batch.set(doc(db, 'meetings', meetingId.toString()), { id: meetingId, date, records });
     
     await batch.commit();
+    const actor = getActorNick();
     broadcastNotification({
-      title: '📋 Toplantı Yoklaması İşlendi',
-      body: `${date} tarihli kulüp toplantısı yoklaması kaydedildi ve KM puanları güncellendi.`,
+      title: `📋 Toplantı Yoklaması • ${actor}`,
+      body: `${actor}, ${date} tarihli kulüp toplantısı yoklamasını işledi ve KM puanlarını güncelledi.`,
       url: '/meetings',
       excludeUserId: currentUser?.id
     });
@@ -579,9 +609,10 @@ export const AppProvider = ({ children }) => {
   const addRide = async (rideData) => {
     const newRide = { ...rideData, id: Date.now(), status: 'Bekliyor', createdAt: new Date().toISOString() };
     await setDoc(doc(db, 'rides', newRide.id.toString()), newRide);
+    const actor = (rideData.author || getActorNick()).toString().trim().toUpperCase();
     broadcastNotification({
-      title: '🛣️ Yeni Sürüş Girildi',
-      body: `${rideData.author || currentUser?.nick || 'Üye'}: ${rideData.title || 'Yeni Sürüş'} (${rideData.km} KM) onaya gönderildi.`,
+      title: `🛣️ Yeni Sürüş • ${actor}`,
+      body: `${actor} ekledi: ${rideData.title || 'Yeni Sürüş'} (${rideData.km} KM)${rideData.route ? ' • ' + rideData.route : ''} — Onay bekliyor.`,
       url: '/rides',
       excludeUserId: currentUser?.id
     });
@@ -602,10 +633,10 @@ export const AppProvider = ({ children }) => {
     });
     batch.set(doc(db, 'rides', rideId.toString()), { ...ride, status: 'Onaylandı' });
     await batch.commit();
-    // Tüm üyelere sürüş onayı bildirimi yayınla
+    const actor = getActorNick();
     broadcastNotification({
-      title: '🏍️ Sürüş Onaylandı!',
-      body: `${ride.title || 'Kulüp Sürüşü'} — +${ride.km} KM katılımcılara işlendi.`,
+      title: `🏍️ Sürüş Onaylandı • ${actor}`,
+      body: `${actor} onayladı: ${ride.title || 'Kulüp Sürüşü'} (+${ride.km} KM)${ride.route ? ' • ' + ride.route : ''}`,
       url: '/rides',
       excludeUserId: currentUser?.id
     });
@@ -681,6 +712,13 @@ export const AppProvider = ({ children }) => {
     }
 
     await batch.commit();
+    const actor = getActorNick();
+    broadcastNotification({
+      title: `✏️ Sürüş Güncellendi • ${actor}`,
+      body: `${actor} düzenledi: ${newTitle || ride.title} (${parsedKm} KM)${newRoute ? ' • ' + newRoute : ''}`,
+      url: '/rides',
+      excludeUserId: currentUser?.id
+    });
     toast.success('Sürüş başarıyla güncellendi.');
   };
 
@@ -688,6 +726,14 @@ export const AppProvider = ({ children }) => {
   const addKmRequest = async (userId, km, description, author) => {
     const req = { id: Date.now(), userId, km: Number(km), description, author, status: 'Bekliyor', date: new Date().toISOString() };
     await setDoc(doc(db, 'kmRequests', req.id.toString()), req);
+    const actor = (author || getActorNick()).toString().trim().toUpperCase();
+    broadcastNotification({
+      title: `📏 Yeni KM Talebi • ${actor}`,
+      body: `${actor}: ${description || 'Sürüş KM talebi'} (+${km} KM) onay bekliyor.`,
+      url: '/km-management',
+      targetRoles: ['Başkan', 'Koç', 'Yol Kaptanı'],
+      excludeUserId: currentUser?.id
+    });
   };
   const approveKmRequest = async (reqId) => {
     const req = kmRequests.find(r => r.id === reqId);
@@ -704,6 +750,13 @@ export const AppProvider = ({ children }) => {
     }
     batch.set(doc(db, 'kmRequests', reqId.toString()), { ...req, status: 'Onaylandı' });
     await batch.commit();
+    const actor = getActorNick();
+    broadcastNotification({
+      title: `✅ KM Onaylandı • ${actor}`,
+      body: `${actor}, ${(user?.nick || 'Üye').toUpperCase()} için +${req.km} KM onayladı${req.description ? ' (' + req.description + ')' : ''}.`,
+      url: '/rides',
+      excludeUserId: currentUser?.id
+    });
   };
   const rejectKmRequest = async (reqId) => {
     const req = kmRequests.find(r => r.id === reqId);
@@ -769,6 +822,13 @@ export const AppProvider = ({ children }) => {
       }
 
       await batch.commit();
+      const actor = getActorNick();
+      broadcastNotification({
+        title: `✏️ KM Kaydı Güncellendi • ${actor}`,
+        body: `${actor} düzenledi: ${newDescription || req.description || 'KM Kaydı'} (${parsedKm} KM)${newRoute ? ' • ' + newRoute : ''}`,
+        url: '/rides',
+        excludeUserId: currentUser?.id
+      });
       toast.success("Kayıt başarıyla güncellendi!");
     } catch (error) {
       console.error("Güncelleme hatası:", error);
@@ -910,9 +970,10 @@ export const AppProvider = ({ children }) => {
       balance: newBalance,
       transactions: [tx, ...treasury.transactions]
     });
+    const actor = getActorNick();
     broadcastNotification({
-      title: `💰 Kasa ${type} İşlemi`,
-      body: `${Number(amount).toLocaleString('tr-TR')} TL — ${description}`,
+      title: `💰 Kasa ${type} • ${actor}`,
+      body: `${actor}: ${Number(amount).toLocaleString('tr-TR')} TL — ${description}`,
       url: '/treasury',
       targetRoles: ['Başkan', 'Sayman'],
       excludeUserId: currentUser?.id
@@ -965,6 +1026,13 @@ export const AppProvider = ({ children }) => {
       role: newRole, 
       [fieldToUpdate]: new Date().toISOString().split('T')[0] 
     }));
+    const actor = getActorNick();
+    broadcastNotification({
+      title: `🎖️ Görev / Yelek Güncellemesi • ${actor}`,
+      body: `${actor}, ${(user.nick || 'Üye').toUpperCase()} üyesinin görevini "${newRole}" olarak güncelledi.`,
+      url: '/members',
+      excludeUserId: currentUser?.id
+    });
   };
 
   const cancelDebt = async (userId) => {
@@ -1030,11 +1098,12 @@ export const AppProvider = ({ children }) => {
     const a = { ...data, id: Date.now(), author };
     if (data.targetRole) a.targetRole = data.targetRole;
     await setDoc(doc(db, 'announcements', a.id.toString()), a);
-    // Tüm üyelere (veya hedef role) anlık bildirim yayınla
-    const notifTitle = data.isEvent !== false ? '📅 TRCC Yeni Etkinlik' : '📢 TRCC Yeni Duyuru';
+    const actor = (author && author !== 'YÖNETİM' && author !== 'SİSTEM' ? author : getActorNick()).toString().trim().toUpperCase();
+    const isEv = data.isEvent !== false && !data.isMotm;
+    const notifTitle = isEv ? `📅 Yeni Etkinlik • ${actor}` : `📢 Yeni Duyuru • ${actor}`;
     const notifBody = data.title
-      ? `${data.title}${data.date ? ' — ' + data.date.substring(0, 10) : ''}`
-      : 'Yeni bir kulüp duyurusu yayınlandı!';
+      ? `${data.title}${data.location ? ' • 📍 ' + data.location : ''}${data.date ? ' (' + data.date.substring(0, 10) + ')' : ''}`
+      : `${actor} yeni bir kulüp duyurusu yayınladı!`;
     broadcastNotification({
       title: notifTitle,
       body: notifBody,
@@ -1048,6 +1117,21 @@ export const AppProvider = ({ children }) => {
   };
   const updateAnnouncement = async (id, data) => {
     await setDoc(doc(db, 'announcements', id.toString()), data, { merge: true });
+    // Sadece içerik düzenlemesinde bildir (katılım butonu tıklaması veya otomatik Ayın Üyesi onarımında değil)
+    const keys = Object.keys(data || {});
+    const isContentEdit = keys.some(k => ['title', 'desc', 'location'].includes(k)) && !data.isMotm;
+    if (isContentEdit) {
+      const existing = announcements.find(a => String(a.id) === String(id));
+      const actor = getActorNick();
+      const isEv = (data.isEvent ?? existing?.isEvent) !== false;
+      broadcastNotification({
+        title: `✏️ ${isEv ? 'Etkinlik' : 'Duyuru'} Güncellendi • ${actor}`,
+        body: `${actor} düzenledi: ${data.title || existing?.title || 'Kulüp Duyurusu'}${data.location ? ' • 📍 ' + data.location : ''}`,
+        url: '/announcements',
+        targetRoles: (data.targetRole || existing?.targetRole) ? [data.targetRole || existing?.targetRole] : null,
+        excludeUserId: currentUser?.id
+      });
+    }
   };
 
   // Ayın Üyesi
@@ -1071,6 +1155,14 @@ export const AppProvider = ({ children }) => {
   const addFeedback = async (data) => {
     const feedback = { ...data, id: Date.now(), status: 'Bekliyor', date: new Date().toISOString() };
     await setDoc(doc(db, 'feedbacks', feedback.id.toString()), feedback);
+    const actor = (data?.author || getActorNick()).toString().trim().toUpperCase();
+    broadcastNotification({
+      title: `💡 Yeni Talep • ${actor}`,
+      body: `${actor}: ${data?.title || data?.message || 'Yeni geri bildirim gönderdi.'}`,
+      url: '/feedbacks',
+      targetRoles: ['Başkan'],
+      excludeUserId: currentUser?.id
+    });
   };
   const deleteFeedback = async (id) => {
     await deleteDoc(doc(db, 'feedbacks', id.toString()));
@@ -1094,11 +1186,12 @@ export const AppProvider = ({ children }) => {
       isOutgoing ? 'ZİYARET_EKLENDİ' : 'MİSAFİR_EKLENDİ',
       `${currentUser?.nick} ${isOutgoing ? 'yeni ziyaret kaydı' : 'yeni misafir kaydı'} ekledi: ${guestData.location || ''} (${guestData.guestNames || ''})`
     );
+    const actor = getActorNick();
     broadcastNotification({
-      title: isOutgoing ? '🏍️ Kardeşlik Köprüsü • Yeni Ziyaret' : '🤝 Kardeşlik Köprüsü • Yeni Misafir',
+      title: isOutgoing ? `🏍️ Yeni Ziyaret • ${actor}` : `🤝 Yeni Misafir • ${actor}`,
       body: isOutgoing
-        ? `${guestData.location || 'Temsilcilik'} ziyareti (${guestData.guestCount || 1} üye): ${guestData.guestNames || ''}`
-        : `${guestData.location || 'Malatya'} (${guestData.guestCount || 1} misafir): ${guestData.guestNames || ''}`,
+        ? `${actor} ekledi: ${guestData.location || 'Temsilcilik'} ziyareti (${guestData.guestCount || 1} üye) — ${guestData.guestNames || ''}`
+        : `${actor} ekledi: ${guestData.location || 'Malatya'} (${guestData.guestCount || 1} misafir) — ${guestData.guestNames || ''}`,
       url: '/guests',
       excludeUserId: currentUser?.id
     });
@@ -1110,6 +1203,13 @@ export const AppProvider = ({ children }) => {
     const docRef = doc(db, 'guests', docId);
     await setDoc(docRef, cleanData({ ...target, ...updatedFields }), { merge: true });
     addAdminLog('MİSAFİR_GÜNCELLENDİ', `${currentUser?.nick} misafir kaydını güncelledi: ${updatedFields.location || target?.location || ''}`);
+    const actor = getActorNick();
+    broadcastNotification({
+      title: `✏️ Kardeşlik Köprüsü Güncellendi • ${actor}`,
+      body: `${actor} düzenledi: ${updatedFields.location || target?.location || 'Kayıt'} (${updatedFields.guestNames || target?.guestNames || ''})`,
+      url: '/guests',
+      excludeUserId: currentUser?.id
+    });
   };
 
   const deleteGuest = async (id) => {

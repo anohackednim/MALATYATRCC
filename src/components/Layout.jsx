@@ -319,11 +319,13 @@ export default function Layout() {
   }, [notifications, hasRole]);
 
   const unreadNotifCount = useMemo(() => {
+    const myId = currentUser?.id ? String(currentUser.id) : '';
     return visibleNotifications.filter((n) => {
+      if (myId && n.excludeUserId && String(n.excludeUserId) === myId) return false;
       const ts = n.createdAt ? new Date(n.createdAt).getTime() : Number(n.id || 0);
       return ts > lastSeenNotifAt;
     }).length;
-  }, [visibleNotifications, lastSeenNotifAt]);
+  }, [visibleNotifications, lastSeenNotifAt, currentUser?.id]);
 
   const handleOpenNotifications = () => {
     setPrevSeenNotifAt(lastSeenNotifAt);
@@ -683,7 +685,8 @@ export default function Layout() {
                 ) : (
                   visibleNotifications.map((n) => {
                     const ts = n.createdAt ? new Date(n.createdAt).getTime() : Number(n.id || 0);
-                    const isFresh = ts > prevSeenNotifAt;
+                    const isMine = currentUser?.id && n.excludeUserId && String(n.excludeUserId) === String(currentUser.id);
+                    const isFresh = !isMine && ts > prevSeenNotifAt;
                     return (
                       <div
                         key={n.docId || n.id}
@@ -701,8 +704,11 @@ export default function Layout() {
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div className={`text-xs font-semibold leading-snug ${isFresh ? 'text-[#efbc4b]' : 'text-white'}`}>
-                            {n.title}
+                          <div className={`text-xs font-semibold leading-snug flex items-center gap-1.5 flex-wrap ${isFresh ? 'text-[#efbc4b]' : 'text-white'}`}>
+                            <span>{n.title}</span>
+                            {isMine && (
+                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#1f1f1f] text-[#888] font-stencil">SEN</span>
+                            )}
                           </div>
                           <span className="text-[10px] text-[#666] font-mono whitespace-nowrap flex-shrink-0">
                             {formatNotifTime(n.createdAt || n.id)}

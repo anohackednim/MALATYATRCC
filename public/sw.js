@@ -2,8 +2,20 @@
 // ─────────────────────────────────────────────────────
 // iOS 16.4+, Android Chrome, Firefox, Edge uyumlu
 
-const CACHE_VERSION = 'trcc-v6';
+const CACHE_VERSION = 'trcc-v7';
 const CACHE_ASSETS = ['/'];
+const recentNotifTags = new Map();
+
+function isDuplicateTag(tag) {
+  if (!tag) return false;
+  const now = Date.now();
+  for (const [k, ts] of recentNotifTags.entries()) {
+    if (now - ts > 60000) recentNotifTags.delete(k);
+  }
+  if (recentNotifTags.has(tag)) return true;
+  recentNotifTags.set(tag, now);
+  return false;
+}
 
 // ── Kurulum: Cache hazırla ve eski ana ekran kurulumlarının otomatik güncellenmesi için hemen aktif ol ──
 self.addEventListener('install', (event) => {
@@ -36,14 +48,16 @@ self.addEventListener('message', (event) => {
   // Yerelden bildirim göndermek için mesaj
   if (event.data && event.data.type === 'SHOW_LOCAL_NOTIFICATION') {
     const { title, body, url, icon, tag } = event.data.payload || {};
+    const finalTag = tag || ('trcc-notif-' + Date.now());
+    if (isDuplicateTag(finalTag)) return;
     event.waitUntil(
       self.registration.showNotification(title || 'TRCC Malatya', {
         body: body || 'Yeni bir güncelleme var!',
         icon: icon || '/logo-malatya.png',
         badge: '/logo-malatya.png',
         vibrate: [150, 50, 150],
-        tag: tag || ('trcc-notif-' + Date.now()),
-        renotify: true,
+        tag: finalTag,
+        renotify: false,
         data: { url: url || '/' }
       })
     );
@@ -116,10 +130,12 @@ self.addEventListener('push', (event) => {
     badge: '/logo-malatya.png',
     vibrate: [150, 50, 150],
     tag,
-    renotify: true,
+    renotify: false,
     requireInteraction: false,
     data: { url }
   };
+
+  if (isDuplicateTag(tag)) return;
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {

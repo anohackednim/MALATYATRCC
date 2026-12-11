@@ -101,19 +101,10 @@ export const handler = async (event) => {
             body: JSON.stringify({
               message: {
                 token,
-                notification: {
-                  title,
-                  body: body || '',
-                },
                 webpush: {
-                  headers: { Urgency: 'high' },
-                  notification: {
-                    title,
-                    body: body || '',
-                    icon: '/logo-malatya.png',
-                    badge: '/logo-malatya.png',
-                    tag: notifTag,
-                    renotify: true,
+                  headers: {
+                    Urgency: 'high',
+                    TTL: '86400',
                   },
                   fcm_options: {
                     link: url || '/',

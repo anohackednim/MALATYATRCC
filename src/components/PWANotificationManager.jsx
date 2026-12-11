@@ -66,6 +66,9 @@ export default function PWANotificationManager() {
       });
 
       if (!token) return;
+      if (typeof window !== 'undefined') {
+        window.__trccHasFcmToken = true;
+      }
       const matchedUser = (users || []).find((u) => String(u.id) === String(user.id));
       const docId = (matchedUser?.docId || user.docId || user.id).toString();
       const cacheKey = `${docId}:${token}`;
