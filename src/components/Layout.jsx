@@ -12,52 +12,68 @@ import toast from 'react-hot-toast';
 
 const SECRET_SALUTES = [
   (nick) => ({
-    title: `🏍️ ${nick} Tüm Kardeşlere Selam Gönderdi!`,
-    body: 'Tekeriniz düz bassın, yolunuz açık olsun TRCC Malatya! Birimiz Hepimiz!',
+    title: `🏍️ ${nick}`,
+    body: 'Nörüyonuz gardaşlar, eyi misiniz? Tekeriniz düz bassın, yolunuz açık olsun!',
   }),
   (nick) => ({
-    title: `🔥 ${nick}'dan Kardeşlik Selamı!`,
-    body: 'Gaz kolu hep açık, muhabbetiniz daim olsun kardeşler. Malatya\'dan selamlar!',
+    title: `🍑 ${nick}`,
+    body: 'Gardaşlarım cümleten selamün aleyküm! İşiniz rast gitsin, muhabbetiniz daim olsun!',
   }),
   (nick) => ({
-    title: `⚡ ${nick} Korna Çaldı, Selam Var!`,
-    body: 'V-Twin sesi gibi güçlü, dostluk gibi sağlam bir gün olsun tüm aileye!',
+    title: `🔥 ${nick}`,
+    body: 'Hey maşallah TRCC Malatya! Depolar dolu, yüzler gülsün gardaşlar!',
   }),
   (nick) => ({
-    title: `🦅 ${nick} Kartal Bakışıyla Selamlıyor!`,
-    body: 'Asfaltın hakkını veren tüm TRCC Malatya ailesine kucak dolusu selamlar!',
+    title: `☕ ${nick}`,
+    body: "Bi ara toplanak da Gece Gündüz'de çay içek gardaşlar, hepinize kucak dolusu selamlar!",
   }),
   (nick) => ({
-    title: `🛣️ ${nick}'dan Yoldaki Tüm Kardeşlere!`,
-    body: 'Rüzgarınız serin, yolunuz açık, tekeriniz hep düz bassın!',
+    title: `☕ ${nick}`,
+    body: "Motorları ısıtın gardaşlar, Coffy'de bi kahve molası yakışır! Eyi günler herkese!",
   }),
   (nick) => ({
-    title: `💛 ${nick} Tüm Ekibi Selamladı!`,
-    body: 'Birimiz hepimiz, hepimiz birimiz için! Keyifli günler TRCC Malatya!',
+    title: `☕ ${nick}`,
+    body: "Espressolab'da muhabbet zamanı geldi gardaşlar, müsait olanlar ses versin!",
   }),
   (nick) => ({
-    title: `🏁 ${nick} Gazı Kökledi, Selam Bıraktı!`,
-    body: 'Depolar dolu, lastikler sıcak, yüzler gülsün kardeşler!',
+    title: `⚡ ${nick}`,
+    body: '44 plaka yollarda! Kazasız belasız, bol kilometreli günler dilerim gardaşlar!',
   }),
   (nick) => ({
-    title: `🤝 ${nick}'dan Sıcak Bir Chopper Selamı!`,
-    body: 'Nerede olursanız olun kalbimiz bir, yolumuz bir. Selam olsun tüm aileye!',
+    title: `🦅 ${nick}`,
+    body: 'Kimler ayakta, kimler yolda? Birimiz hepimiz, selam olsun tüm aileye!',
   }),
   (nick) => ({
-    title: `🌅 ${nick} Güne Selam Çaktı!`,
-    body: 'Kazasız belasız, bol kilometreli, keyifli sürüşler diler!',
+    title: `🔊 ${nick}`,
+    body: "Sesimiz Beydağı'ndan duyulsun! Eyi günler, hayırlı işler TRCC Malatya!",
   }),
   (nick) => ({
-    title: `🔊 ${nick} Egzozdan Selam Verdi!`,
-    body: 'TRCC Malatya ruhu her yerde! Tüm kardeşlere hayırlı ve keyifli günler!',
+    title: `🛣️ ${nick}`,
+    body: 'Rüzgarınız serin, asfaltınız düz, tekeriniz hep sağlam bassın gardaşlar!',
   }),
   (nick) => ({
-    title: `🛡️ ${nick} Konvoyun Tümüne Selam Yolladı!`,
-    body: 'Omuz omuza, teker tekere nice kilometrelere... Birimiz Hepimiz!',
+    title: `💛 ${nick}`,
+    body: 'Gardaşlık başka bi şey! Nerede olursanız olun kalbimiz bir, yolumuz bir!',
   }),
   (nick) => ({
-    title: `✨ ${nick} Sizi Andı, Selam Gönderdi!`,
-    body: 'Yelekler hazır, gönüller bir! Tüm TRCC Malatya ailesine selamlar!',
+    title: `🏁 ${nick}`,
+    body: 'Makineler ısınsın, yelekler hazır olsun! Cümleten hayırlı günler 44 ailesi!',
+  }),
+  (nick) => ({
+    title: `🤝 ${nick}`,
+    body: 'Nörüyonuz canlar, özledik valla! İlk fırsatta konvoyu dizip yola düşek!',
+  }),
+  (nick) => ({
+    title: `🌅 ${nick}`,
+    body: 'Gününüz aydın, işiniz bereketli, tekeriniz düz bassın TRCC Malatya!',
+  }),
+  (nick) => ({
+    title: `💨 ${nick}`,
+    body: "Malatya'nın rüzgarı sert, dostluğu mert olur! Selam olsun tüm kardeşlere!",
+  }),
+  (nick) => ({
+    title: `✨ ${nick}`,
+    body: 'Aklıma düştünüz gardaşlar, bi hal hatır sorayım dedim. Eyi bakın kendinize!',
   }),
 ];
 
@@ -120,7 +136,7 @@ export default function Layout() {
       excludeUserId: currentUser.id,
     });
 
-    toast.success(`Tüm kardeşlere selamın iletildi! (${salute.title})`, { duration: 3500 });
+    toast.success(`Selamın gitti: ${salute.body}`, { duration: 3500 });
   };
 
   const scrollMainToTop = () => {
@@ -258,7 +274,7 @@ export default function Layout() {
     }).map(a => {
       const parts = [];
       if (a.title) parts.push(`📌 ${a.title.toUpperCase()}`);
-      if (a.date) {
+      if (a.isEvent !== false && a.date) {
         const d = new Date(a.date);
         const dateStr = a.date.includes('T')
           ? d.toLocaleDateString('tr-TR') + ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })

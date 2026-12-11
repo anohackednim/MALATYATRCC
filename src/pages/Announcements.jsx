@@ -145,14 +145,50 @@ export default function Announcements() {
 
   const handleShareWhatsApp = (ann) => {
     const isEv = ann.isEvent !== false && !isMotmAnnouncement(ann);
-    const lines = [
-      isEv ? `📅 *TRCC MALATYA ETKİNLİK DUYURUSU*` : `📢 *TRCC MALATYA DUYURU*`,
-      `📌 *${(ann.title || '').toUpperCase()}*`,
-      ann.date ? `🗓️ *Tarih:* ${formatDate(ann.date)}` : null,
-      ann.location ? `📍 *Buluşma Yeri:* ${ann.location}` : null,
-      ann.desc ? `\n${ann.desc}` : null,
-      `\n— TRCC MALATYA • BİRİMİZ HEPİMİZ 🏍️`,
-    ].filter(Boolean);
+    const lines = [];
+
+    if (isEv) {
+      lines.push('🏍️ *TRCC MALATYA • ETKİNLİK DUYURUSU*');
+      lines.push('━━━━━━━━━━━━━━━━━━');
+      if (ann.title) lines.push(`📌 *${ann.title.toUpperCase()}*`);
+      lines.push('');
+      if (ann.date) {
+        const d = new Date(ann.date);
+        const datePart = d.toLocaleDateString('tr-TR', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          weekday: 'long',
+        });
+        lines.push(`📅 *Tarih:* ${datePart}`);
+        if (ann.date.includes('T')) {
+          const timePart = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+          lines.push(`⏰ *Saat:* ${timePart}`);
+        }
+      }
+      if (ann.location) lines.push(`📍 *Buluşma Yeri:* ${ann.location}`);
+      if (ann.desc) {
+        lines.push('');
+        lines.push('📝 *Detaylar:*');
+        lines.push(ann.desc.trim());
+      }
+      lines.push('');
+      lines.push('━━━━━━━━━━━━━━━━━━');
+      lines.push('🏁 _TRCC Malatya • Birimiz Hepimiz_');
+    } else {
+      // Duyurularda geçerlilik/bitiş tarihi (ann.date) kafa karıştırmaması için gizlenir
+      lines.push('📢 *TRCC MALATYA • DUYURU*');
+      lines.push('━━━━━━━━━━━━━━━━━━');
+      if (ann.title) lines.push(`📌 *${ann.title.toUpperCase()}*`);
+      if (ann.desc) {
+        lines.push('');
+        lines.push(ann.desc.trim());
+      }
+      lines.push('');
+      lines.push('━━━━━━━━━━━━━━━━━━');
+      lines.push('🏍️ _TRCC Malatya • Birimiz Hepimiz_');
+    }
+
     const wpUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(lines.join('\n'))}`;
     window.open(wpUrl, '_blank', 'noopener,noreferrer');
   };
@@ -417,12 +453,12 @@ export default function Announcements() {
                     </div>
                   </div>
 
-                  {/* Tarih / Konum bilgileri */}
-                  {(ann.date || ann.location || countdown) && (
-                    <div className={`flex flex-wrap gap-3 mt-3 pt-3 border-t border-[#1a1a1a] text-xs`}>
+                  {/* Tarih / Konum bilgileri — Sadece Etkinliklerde göster (Duyurularda geçerlilik tarihi kafa karıştırmasın diye gizli) */}
+                  {isEvent && (ann.date || ann.location || countdown) && (
+                    <div className="flex flex-wrap gap-3 mt-3 pt-3 border-t border-[#1a1a1a] text-xs">
                       {ann.date && (
                         <span className="flex items-center gap-1.5">
-                          <Clock size={12} className={isEvent ? 'text-[#efbc4b]' : 'text-[#444]'} />
+                          <Clock size={12} className="text-[#efbc4b]" />
                           <span className="text-white font-mono">{formatDate(ann.date)}</span>
                         </span>
                       )}

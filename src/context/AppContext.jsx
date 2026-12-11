@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { db } from '../config/firebase';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDoc, writeBatch, query, orderBy, limit, arrayRemove } from 'firebase/firestore';
 import toast from 'react-hot-toast';
+import LiveNotificationToast from '../components/LiveNotificationToast';
 
 const AppContext = createContext();
 export const useApp = () => useContext(AppContext);
@@ -238,24 +239,19 @@ export const AppProvider = ({ children }) => {
           const isAppVisible = typeof document !== 'undefined' && document.visibilityState === 'visible';
 
           if (isAppVisible) {
-            // Uygulama içindeyken sadece şık baloncuk bildirimi göster (telefona çift düşmesin)
+            // Uygulama içindeyken sadece şık, yukarı/sağa-sola kaydırılarak kapatılabilen baloncuk bildirimi göster
             try {
-              toast(
-                `${notif.title}${notif.body ? `\n${notif.body}` : ''}`,
+              toast.custom(
+                (t) => (
+                  <LiveNotificationToast
+                    t={t}
+                    title={notif.title}
+                    body={notif.body || ''}
+                  />
+                ),
                 {
                   id: notif.tag || `trcc-live-${docId}`,
-                  duration: 12000,
-                  style: {
-                    background: '#111111',
-                    color: '#ffffff',
-                    border: '1px solid #efbc4b',
-                    boxShadow: '0 12px 32px rgba(0,0,0,0.85)',
-                    fontSize: '13px',
-                    lineHeight: '1.4',
-                    maxWidth: '380px',
-                    whiteSpace: 'pre-line',
-                    textAlign: 'center',
-                  },
+                  duration: 7000,
                 }
               );
             } catch (_) {}
@@ -470,6 +466,14 @@ export const AppProvider = ({ children }) => {
     const docId = (userObj.docId || userObj.id).toString();
     await addAdminLog('KULLANICI_DÜZENLE', `${userObj.nick} bilgileri güncellendi.`, 'users', docId, userObj);
     await setDoc(doc(db, 'users', docId), cleanData({ ...userObj, ...data }));
+    const actor = getActorNick();
+    const targetNick = (data?.nick || userObj.nick || 'Üye').toString().trim().toUpperCase();
+    broadcastNotification({
+      title: `✏️ Üye Güncellendi • ${actor}`,
+      body: `${actor}, ${targetNick} üyesinin bilgilerini güncelledi.`,
+      url: '/members',
+      excludeUserId: currentUser?.id
+    });
   };
 
   const deleteUser = async (userObj) => {
@@ -670,6 +674,13 @@ export const AppProvider = ({ children }) => {
     
     batch.delete(doc(db, 'rides', rideId.toString()));
     await batch.commit();
+    const actor = getActorNick();
+    broadcastNotification({
+      title: `🗑️ Sürüş Silindi • ${actor}`,
+      body: `${actor}, "${ride.title || 'Sürüş'}" (${ride.km} KM) kaydını kaldırdı.`,
+      url: '/rides',
+      excludeUserId: currentUser?.id
+    });
     toast.success('Sürüş tamamen silindi ve tüm KMler geri alındı.');
   };
 
@@ -1113,20 +1124,32 @@ export const AppProvider = ({ children }) => {
     });
   };
   const deleteAnnouncement = async (id) => {
+    const existing = announcements.find(a => String(a.id) === String(id));
     await deleteDoc(doc(db, 'announcements', id.toString()));
+    if (existing) {
+      const actor = getActorNick();
+      const isEv = existing.isEvent !== false && !existing.isMotm;
+      broadcastNotification({
+        title: `🗑️ ${isEv ? 'Etkinlik' : 'Duyuru'} Kaldırıldı • ${actor}`,
+        body: `${actor}, "${existing.title || 'Kayıt'}" duyurusunu kaldırdı.`,
+        url: '/announcements',
+        excludeUserId: currentUser?.id
+      });
+    }
   };
   const updateAnnouncement = async (id, data) => {
     await setDoc(doc(db, 'announcements', id.toString()), data, { merge: true });
-    // Sadece içerik düzenlemesinde bildir (katılım butonu tıklaması veya otomatik Ayın Üyesi onarımında değil)
+    // Katılım butonu tıklaması veya otomatik Ayın Üyesi onarımı hariç tüm düzenlemelerde bildir
     const keys = Object.keys(data || {});
-    const isContentEdit = keys.some(k => ['title', 'desc', 'location'].includes(k)) && !data.isMotm;
+    const isAttendanceOnly = keys.length === 1 && keys[0] === 'attendance';
+    const isContentEdit = keys.length > 0 && !isAttendanceOnly && !data.isMotm;
     if (isContentEdit) {
       const existing = announcements.find(a => String(a.id) === String(id));
       const actor = getActorNick();
       const isEv = (data.isEvent ?? existing?.isEvent) !== false;
       broadcastNotification({
         title: `✏️ ${isEv ? 'Etkinlik' : 'Duyuru'} Güncellendi • ${actor}`,
-        body: `${actor} düzenledi: ${data.title || existing?.title || 'Kulüp Duyurusu'}${data.location ? ' • 📍 ' + data.location : ''}`,
+        body: `${actor} güncelledi: ${data.title || existing?.title || 'Kulüp Duyurusu'}${data.location ? ' • 📍 ' + data.location : ''}`,
         url: '/announcements',
         targetRoles: (data.targetRole || existing?.targetRole) ? [data.targetRole || existing?.targetRole] : null,
         excludeUserId: currentUser?.id
@@ -1217,6 +1240,13 @@ export const AppProvider = ({ children }) => {
     const docId = target?.docId || id.toString();
     await deleteDoc(doc(db, 'guests', docId));
     addAdminLog('MİSAFİR_SİLİNDİ', `${currentUser?.nick} misafir kaydını sildi`);
+    const actor = getActorNick();
+    broadcastNotification({
+      title: `🗑️ Kardeşlik Köprüsü Kaydı Silindi • ${actor}`,
+      body: `${actor}, ${target?.location || 'Kardeşlik Köprüsü'} kaydını sildi.`,
+      url: '/guests',
+      excludeUserId: currentUser?.id
+    });
   };
 
   // Yıllık Rapor Oluşturma & Yıl Sonu Devri

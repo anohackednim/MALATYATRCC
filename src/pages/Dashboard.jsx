@@ -165,21 +165,49 @@ export default function Dashboard() {
 
   const handleShareAnnouncementWhatsApp = (ann) => {
     const isEv = ann.isEvent !== false && !isMotmAnnouncement(ann);
-    const dateText = ann.date
-      ? (ann.date.includes('T')
-          ? new Date(ann.date).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
-            ' — ' +
-            new Date(ann.date).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
-          : new Date(ann.date).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))
-      : null;
-    const lines = [
-      isEv ? '📅 *TRCC MALATYA ETKİNLİK DUYURUSU*' : '📢 *TRCC MALATYA DUYURU*',
-      ann.title ? `📌 *${ann.title.toUpperCase()}*` : null,
-      dateText ? `🗓️ *Tarih:* ${dateText}` : null,
-      ann.location ? `📍 *Buluşma Yeri:* ${ann.location}` : null,
-      ann.desc ? `\n${ann.desc}` : null,
-      '\n— TRCC MALATYA • BİRİMİZ HEPİMİZ 🏍️',
-    ].filter(Boolean);
+    const lines = [];
+
+    if (isEv) {
+      lines.push('🏍️ *TRCC MALATYA • ETKİNLİK DUYURUSU*');
+      lines.push('━━━━━━━━━━━━━━━━━━');
+      if (ann.title) lines.push(`📌 *${ann.title.toUpperCase()}*`);
+      lines.push('');
+      if (ann.date) {
+        const d = new Date(ann.date);
+        const datePart = d.toLocaleDateString('tr-TR', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          weekday: 'long',
+        });
+        lines.push(`📅 *Tarih:* ${datePart}`);
+        if (ann.date.includes('T')) {
+          const timePart = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+          lines.push(`⏰ *Saat:* ${timePart}`);
+        }
+      }
+      if (ann.location) lines.push(`📍 *Buluşma Yeri:* ${ann.location}`);
+      if (ann.desc) {
+        lines.push('');
+        lines.push('📝 *Detaylar:*');
+        lines.push(ann.desc.trim());
+      }
+      lines.push('');
+      lines.push('━━━━━━━━━━━━━━━━━━');
+      lines.push('🏁 _TRCC Malatya • Birimiz Hepimiz_');
+    } else {
+      lines.push('📢 *TRCC MALATYA • DUYURU*');
+      lines.push('━━━━━━━━━━━━━━━━━━');
+      if (ann.title) lines.push(`📌 *${ann.title.toUpperCase()}*`);
+      if (ann.desc) {
+        lines.push('');
+        lines.push(ann.desc.trim());
+      }
+      lines.push('');
+      lines.push('━━━━━━━━━━━━━━━━━━');
+      lines.push('🏍️ _TRCC Malatya • Birimiz Hepimiz_');
+    }
+
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
   };
 
@@ -645,7 +673,13 @@ export default function Dashboard() {
                                 <MessageCircle size={11} />
                                 <span>WP</span>
                               </button>
-                              <span className="text-xs text-[#555] font-stencil">{new Date(ann.date).toLocaleDateString('tr-TR')}</span>
+                              {ann.isEvent !== false && !isMotmAnnouncement(ann) && ann.date && (
+                                <span className="text-xs text-[#555] font-stencil">
+                                  {ann.date.includes('T')
+                                    ? `${new Date(ann.date).toLocaleDateString('tr-TR')} ${new Date(ann.date).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`
+                                    : new Date(ann.date).toLocaleDateString('tr-TR')}
+                                </span>
+                              )}
                               {canAnnounce && (
                                 <button onClick={() => {
                                   const doDel = typeof window !== 'undefined' && window.confirm
