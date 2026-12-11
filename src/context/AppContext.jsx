@@ -116,7 +116,11 @@ export const AppProvider = ({ children }) => {
       });
 
       if (targetTokens.length > 0) {
-        fetch('/.netlify/functions/send-push', {
+        const pushEndpoint =
+          typeof window !== 'undefined' && window.location.hostname.includes('netlify.app')
+            ? '/.netlify/functions/send-push'
+            : '/api/send-push';
+        fetch(pushEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

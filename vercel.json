@@ -1,0 +1,28 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/manifest.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/.netlify/functions/send-push",
+      "destination": "/api/send-push"
+    },
+    {
+      "source": "/((?!api/|assets/|sw\\.js|manifest\\.json|icon-192\\.png|icon-512\\.png|logo-malatya\\.png).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
