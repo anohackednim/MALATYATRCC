@@ -391,6 +391,14 @@ export default function Announcements() {
 
             const isMotm = isMotmAnnouncement(ann);
             const isEvent = ann.isEvent !== false && !isMotm;
+            const motmTargetUser = isMotm
+              ? (
+                  (memberOfMonth?.userId && ann.motmMonth === memberOfMonth.month
+                    ? (users || []).find(u => String(u.id) === String(memberOfMonth.userId))
+                    : null) ||
+                  (users || []).find(u => u.nick && (ann.title || '').toUpperCase().includes(u.nick.toUpperCase()))
+                )
+              : null;
 
             // Kalan süre hesabı (etkinlikler için)
             let countdown = null;
@@ -452,20 +460,36 @@ export default function Announcements() {
                     </div>
                   </div>
 
-                  {/* Ortalanmış Kulüp Logosu + Başlık + Yayınlayan / Düzenleyen */}
+                  {/* Ortalanmış Kulüp Logosu (Ayın Üyesinde Profil Fotoğrafı) + Başlık + Yayınlayan / Düzenleyen */}
                   <div className="flex flex-col items-center text-center pt-1 pb-3">
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-2.5 border ${
-                      isEvent || isMotm
-                        ? 'bg-[#efbc4b15] border-[#efbc4b44] shadow-[0_0_16px_rgba(239,188,75,0.18)]'
-                        : 'bg-[#141414] border-[#262626]'
-                    }`}>
-                      <img
-                        src="/logo-malatya.png"
-                        alt="TRCC Malatya"
-                        className="w-8 h-8 object-contain drop-shadow-[0_0_8px_rgba(239,188,75,0.3)]"
-                        onError={(e) => { e.target.style.display = 'none'; }}
-                      />
-                    </div>
+                    {isMotm ? (
+                      <div className="w-16 h-16 rounded-full border-2 border-[#efbc4b] overflow-hidden bg-[#161616] flex items-center justify-center mb-2.5 shadow-[0_0_20px_rgba(239,188,75,0.35)]">
+                        {motmTargetUser?.avatar ? (
+                          <img
+                            src={motmTargetUser.avatar}
+                            alt={motmTargetUser.nick || 'Ayın Üyesi'}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span className="font-stencil text-[#efbc4b] text-2xl">
+                            {motmTargetUser?.nick?.charAt(0)?.toUpperCase() || '🏆'}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-2.5 border ${
+                        isEvent
+                          ? 'bg-[#efbc4b15] border-[#efbc4b44] shadow-[0_0_16px_rgba(239,188,75,0.18)]'
+                          : 'bg-[#141414] border-[#262626]'
+                      }`}>
+                        <img
+                          src="/logo-malatya.png"
+                          alt="TRCC Malatya"
+                          className="w-8 h-8 object-contain drop-shadow-[0_0_8px_rgba(239,188,75,0.3)]"
+                          onError={(e) => { e.target.style.display = 'none'; }}
+                        />
+                      </div>
+                    )}
 
                     <h3 className={`font-stencil text-lg sm:text-xl leading-snug tracking-wide ${isEvent || isMotm ? 'text-[#efbc4b]' : 'text-white'}`}>
                       {ann.title}
@@ -485,10 +509,10 @@ export default function Announcements() {
                     </div>
                   </div>
 
-                  {/* İnce Altın Ayırıcı + Ortalanmış Metin */}
+                  {/* İnce Altın Ayırıcı + Sol Hizalı Okunaklı Metin */}
                   {ann.desc && (
                     <div className="border-t border-[#1e1e1e] pt-3 flex-1">
-                      <p className="text-gray-200 text-sm leading-relaxed whitespace-pre-wrap text-center">
+                      <p className="text-gray-200 text-sm leading-relaxed whitespace-pre-wrap text-left">
                         {ann.desc}
                       </p>
                     </div>

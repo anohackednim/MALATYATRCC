@@ -659,6 +659,14 @@ export default function Dashboard() {
 
                   const isMotm = isMotmAnnouncement(ann);
                   const isEv = ann.isEvent !== false && !isMotm;
+                  const motmCardUser = isMotm
+                    ? (
+                        (memberOfMonth?.userId && ann.motmMonth === memberOfMonth.month
+                          ? (users || []).find(u => String(u.id) === String(memberOfMonth.userId))
+                          : null) ||
+                        (users || []).find(u => u.nick && (ann.title || '').toUpperCase().includes(u.nick.toUpperCase()))
+                      )
+                    : null;
                   return (
                     <div
                       key={ann.id}
@@ -708,16 +716,32 @@ export default function Dashboard() {
                         </div>
                       </div>
 
-                      {/* Ortalanmış Logo + Başlık + Yayınlayan / Düzenleyen */}
+                      {/* Ortalanmış Logo (Ayın Üyesinde Profil Fotoğrafı) + Başlık + Yayınlayan / Düzenleyen */}
                       <div className="flex flex-col items-center text-center pb-2.5">
-                        <div className="w-10 h-10 rounded-xl bg-[#141414] border border-[#efbc4b33] flex items-center justify-center mb-2 shadow-[0_0_12px_rgba(239,188,75,0.12)]">
-                          <img
-                            src="/logo-malatya.png"
-                            alt="TRCC Malatya"
-                            className="w-7 h-7 object-contain"
-                            onError={(e) => { e.target.style.display = 'none'; }}
-                          />
-                        </div>
+                        {isMotm ? (
+                          <div className="w-14 h-14 rounded-full border-2 border-[#efbc4b] overflow-hidden bg-[#161616] flex items-center justify-center mb-2 shadow-[0_0_16px_rgba(239,188,75,0.35)]">
+                            {motmCardUser?.avatar ? (
+                              <img
+                                src={motmCardUser.avatar}
+                                alt={motmCardUser.nick || 'Ayın Üyesi'}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <span className="font-stencil text-[#efbc4b] text-xl">
+                                {motmCardUser?.nick?.charAt(0)?.toUpperCase() || '🏆'}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="w-10 h-10 rounded-xl bg-[#141414] border border-[#efbc4b33] flex items-center justify-center mb-2 shadow-[0_0_12px_rgba(239,188,75,0.12)]">
+                            <img
+                              src="/logo-malatya.png"
+                              alt="TRCC Malatya"
+                              className="w-7 h-7 object-contain"
+                              onError={(e) => { e.target.style.display = 'none'; }}
+                            />
+                          </div>
+                        )}
                         {ann.title && (
                           <div className={`font-stencil text-base leading-snug ${isEv || isMotm ? 'text-[#efbc4b]' : 'text-white'}`}>
                             {ann.title}
@@ -737,9 +761,9 @@ export default function Dashboard() {
                         </div>
                       </div>
 
-                      {/* Açıklama */}
+                      {/* Açıklama — Sol baştan okunaklı */}
                       {ann.desc && (
-                        <p className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap text-center border-t border-[#1e1e1e] pt-2.5">
+                        <p className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap text-left border-t border-[#1e1e1e] pt-2.5">
                           {ann.desc}
                         </p>
                       )}
