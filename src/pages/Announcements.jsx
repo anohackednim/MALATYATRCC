@@ -167,6 +167,8 @@ export default function Announcements() {
         }
       }
       if (ann.location) lines.push(`📍 *Buluşma Yeri:* ${ann.location}`);
+      if (ann.author) lines.push(`👤 *Yayınlayan:* ${ann.author}`);
+      if (ann.updatedBy) lines.push(`✏️ *Düzenleyen:* ${ann.updatedBy}`);
       if (ann.desc) {
         lines.push('');
         lines.push('📝 *Detaylar:*');
@@ -180,6 +182,8 @@ export default function Announcements() {
       lines.push('📢 *TRCC MALATYA • DUYURU*');
       lines.push('━━━━━━━━━━━━━━━━━━');
       if (ann.title) lines.push(`📌 *${ann.title.toUpperCase()}*`);
+      if (ann.author) lines.push(`👤 *Yayınlayan:* ${ann.author}`);
+      if (ann.updatedBy) lines.push(`✏️ *Düzenleyen:* ${ann.updatedBy}`);
       if (ann.desc) {
         lines.push('');
         lines.push(ann.desc.trim());
@@ -377,7 +381,7 @@ export default function Announcements() {
           )}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
           {visibleAnnouncements.map(ann => {
             const myStatus = ann.attendance?.[String(currentUser.id)];
             const att = ann.attendance || {};
@@ -385,7 +389,8 @@ export default function Announcements() {
             const katilmayanlar = Object.entries(att).filter(([uid, st]) => st === 'Katılmıyorum').map(([uid]) => users.find(u => String(u.id) === String(uid))?.nick || 'Bilinmeyen');
             const belirsizler = Object.entries(att).filter(([uid, st]) => st === 'Belirsiz').map(([uid]) => users.find(u => String(u.id) === String(uid))?.nick || 'Bilinmeyen');
 
-            const isEvent = ann.isEvent !== false && !isMotmAnnouncement(ann);
+            const isMotm = isMotmAnnouncement(ann);
+            const isEvent = ann.isEvent !== false && !isMotm;
 
             // Kalan süre hesabı (etkinlikler için)
             let countdown = null;
@@ -402,74 +407,110 @@ export default function Announcements() {
             }
 
             return (
-              <div key={ann.id} className={`card fade-in transition-colors ${isEvent ? 'border-[#efbc4b22] hover:border-[#efbc4b44]' : 'border-[#1a1a1a] hover:border-[#333]'}`}>
-                <div className="card-body">
-                  {/* Başlık satırı */}
-                  <div className="flex items-start gap-3">
-                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5 ${isEvent ? 'bg-[#efbc4b15]' : 'bg-[#1a1a1a]'}`}>
-                      {isEvent ? (
-                        <Calendar size={20} className="text-[#efbc4b]" />
-                      ) : (
-                        <Bell size={20} className="text-[#555]" />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          {/* Etiket */}
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className={`text-[10px] font-stencil px-2 py-0.5 rounded-full ${isEvent ? 'bg-[#efbc4b22] text-[#efbc4b]' : 'bg-[#1a1a1a] text-[#555]'}`}>
-                              {isEvent ? '📅 ETKİNLİK' : '📢 DUYURU'}
-                            </span>
-                            <span className="text-[10px] text-[#444] font-mono">{ann.author}</span>
-                          </div>
-                          <h3 className={`font-stencil text-lg leading-tight ${isEvent ? 'text-[#efbc4b]' : 'text-white'}`}>
-                            {ann.title}
-                          </h3>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            onClick={() => handleShareWhatsApp(ann)}
-                            className="px-2.5 py-1 rounded-lg bg-[#16a34a1a] border border-[#16a34a55] text-[#4ade80] hover:bg-[#16a34a] hover:text-white transition-colors flex items-center gap-1 text-[11px] font-stencil cursor-pointer"
-                            title="WhatsApp Grubunda Paylaş"
-                          >
-                            <MessageCircle size={13} />
-                            <span>WhatsApp</span>
-                          </button>
-                          {canPost && (
-                            <>
-                              <button onClick={() => handleEdit(ann)} className="btn-ghost p-1.5 text-[#444] hover:text-[#efbc4b]">
-                                <Edit3 size={14} />
-                              </button>
-                              <button onClick={() => handleDelete(ann.id)} className="btn-ghost p-1.5 text-[#444] hover:text-[#e40615]">
-                                <X size={14} />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </div>
+              <div
+                key={ann.id}
+                className={`card fade-in transition-all flex flex-col justify-between relative overflow-hidden ${
+                  isMotm
+                    ? 'border-[#efbc4b66] bg-gradient-to-b from-[#efbc4b14] via-[#0e0e0e] to-[#0a0a0a] shadow-[0_0_24px_rgba(239,188,75,0.12)]'
+                    : isEvent
+                      ? 'border-[#efbc4b33] bg-gradient-to-b from-[#efbc4b0c] via-[#0e0e0e] to-[#0a0a0a] hover:border-[#efbc4b66]'
+                      : 'border-[#222] bg-gradient-to-b from-[#151515] to-[#0b0b0b] hover:border-[#efbc4b44]'
+                }`}
+              >
+                <div className="card-body flex flex-col flex-1">
+                  {/* Üst Araç Çubuğu (Sol: Tür Rozeti, Sağ: WhatsApp / Düzenle / Sil) */}
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className={`text-[10px] font-stencil px-2.5 py-0.5 rounded-full tracking-wider ${
+                      isMotm
+                        ? 'bg-[#efbc4b] text-black'
+                        : isEvent
+                          ? 'bg-[#efbc4b22] text-[#efbc4b] border border-[#efbc4b44]'
+                          : 'bg-[#1a1a1a] text-[#bbb] border border-[#2a2a2a]'
+                    }`}>
+                      {isMotm ? '🏆 AYIN ÜYESİ' : isEvent ? '📅 ETKİNLİK' : '📢 DUYURU'}
+                    </span>
 
-                      {ann.desc && <p className="text-gray-300 text-sm mt-2 leading-relaxed whitespace-pre-wrap">{ann.desc}</p>}
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={() => handleShareWhatsApp(ann)}
+                        className="px-2.5 py-1 rounded-lg bg-[#16a34a1a] border border-[#16a34a55] text-[#4ade80] hover:bg-[#16a34a] hover:text-white transition-colors flex items-center gap-1 text-[11px] font-stencil cursor-pointer"
+                        title="WhatsApp Grubunda Paylaş"
+                      >
+                        <MessageCircle size={13} />
+                        <span>WhatsApp</span>
+                      </button>
+                      {canPost && (
+                        <>
+                          <button onClick={() => handleEdit(ann)} className="btn-ghost p-1.5 text-[#555] hover:text-[#efbc4b]" title="Düzenle">
+                            <Edit3 size={14} />
+                          </button>
+                          <button onClick={() => handleDelete(ann.id)} className="btn-ghost p-1.5 text-[#555] hover:text-[#e40615]" title="Sil">
+                            <X size={14} />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
 
+                  {/* Ortalanmış Kulüp Logosu + Başlık + Yayınlayan / Düzenleyen */}
+                  <div className="flex flex-col items-center text-center pt-1 pb-3">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-2.5 border ${
+                      isEvent || isMotm
+                        ? 'bg-[#efbc4b15] border-[#efbc4b44] shadow-[0_0_16px_rgba(239,188,75,0.18)]'
+                        : 'bg-[#141414] border-[#262626]'
+                    }`}>
+                      <img
+                        src="/logo-malatya.png"
+                        alt="TRCC Malatya"
+                        className="w-8 h-8 object-contain drop-shadow-[0_0_8px_rgba(239,188,75,0.3)]"
+                        onError={(e) => { e.target.style.display = 'none'; }}
+                      />
+                    </div>
+
+                    <h3 className={`font-stencil text-lg sm:text-xl leading-snug tracking-wide ${isEvent || isMotm ? 'text-[#efbc4b]' : 'text-white'}`}>
+                      {ann.title}
+                    </h3>
+
+                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 mt-1.5 text-[11px] font-stencil">
+                      {ann.author && (
+                        <span className="text-[#999]">
+                          Yayınlayan: <strong className="text-[#efbc4b]">{ann.author}</strong>
+                        </span>
+                      )}
+                      {ann.updatedBy && (
+                        <span className="text-[#777]">
+                          • Düzenleyen: <strong className="text-[#ccc]">{ann.updatedBy}</strong>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* İnce Altın Ayırıcı + Ortalanmış Metin */}
+                  {ann.desc && (
+                    <div className="border-t border-[#1e1e1e] pt-3 flex-1">
+                      <p className="text-gray-200 text-sm leading-relaxed whitespace-pre-wrap text-center">
+                        {ann.desc}
+                      </p>
+                    </div>
+                  )}
+
                   {/* Tarih / Konum bilgileri — Sadece Etkinliklerde göster (Duyurularda geçerlilik tarihi kafa karıştırmasın diye gizli) */}
                   {isEvent && (ann.date || ann.location || countdown) && (
-                    <div className="flex flex-wrap gap-3 mt-3 pt-3 border-t border-[#1a1a1a] text-xs">
+                    <div className="flex flex-wrap items-center justify-center gap-2 mt-4 pt-3 border-t border-[#1e1e1e] text-xs">
                       {ann.date && (
-                        <span className="flex items-center gap-1.5">
+                        <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#141414] border border-[#242424]">
                           <Clock size={12} className="text-[#efbc4b]" />
-                          <span className="text-white font-mono">{formatDate(ann.date)}</span>
+                          <span className="text-white font-mono text-[11px]">{formatDate(ann.date)}</span>
                         </span>
                       )}
                       {ann.location && (
-                        <span className="flex items-center gap-1.5">
+                        <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#141414] border border-[#242424]">
                           <MapPin size={12} className="text-[#efbc4b]" />
-                          <span className="text-white">{ann.location}</span>
+                          <span className="text-white text-[11px]">{ann.location}</span>
                         </span>
                       )}
                       {countdown && (
-                        <span className="ml-auto flex items-center gap-1.5 text-[#16a34a] font-stencil animate-pulse">
+                        <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#16a34a18] border border-[#16a34a44] text-[#4ade80] font-stencil text-[11px] animate-pulse">
                           ⏱ {countdown}
                         </span>
                       )}

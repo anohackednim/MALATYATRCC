@@ -342,8 +342,8 @@ export const AppProvider = ({ children }) => {
         localStorage.setItem('trcc_last_online_notify_at', String(now));
         const nick = (currentUser.nick || 'Bir üye').toString().trim().toUpperCase();
         broadcastNotification({
-          title: `🟢 ${nick} Çevrimiçi Oldu`,
-          body: `${nick} panele bağlandı.`,
+          title: `🟢 ${nick}`,
+          body: 'Panelde çevrimiçi oldu.',
           url: '/',
           excludeUserId: currentUser.id,
         });
@@ -395,9 +395,10 @@ export const AppProvider = ({ children }) => {
 
     // Diğer tüm çevrimiçi/bildirim izni açık üyelere giriş bildirimi gönder
     localStorage.setItem('trcc_last_online_notify_at', String(Date.now()));
+    const loginNick = (user.nick || 'Bir üye').toString().trim().toUpperCase();
     broadcastNotification({
-      title: '🏍️ TRCC Malatya • Giriş Bildirimi',
-      body: `${(user.nick || 'Bir üye').toUpperCase()} panele giriş yaptı.`,
+      title: `🏍️ ${loginNick}`,
+      body: 'Panele giriş yaptı.',
       url: '/',
       excludeUserId: user.id
     });
@@ -1138,11 +1139,14 @@ export const AppProvider = ({ children }) => {
     }
   };
   const updateAnnouncement = async (id, data) => {
-    await setDoc(doc(db, 'announcements', id.toString()), data, { merge: true });
-    // Katılım butonu tıklaması veya otomatik Ayın Üyesi onarımı hariç tüm düzenlemelerde bildir
+    // Katılım butonu tıklaması veya otomatik Ayın Üyesi onarımı hariç tüm düzenlemelerde düzenleyen bilgisini kaydet ve bildir
     const keys = Object.keys(data || {});
     const isAttendanceOnly = keys.length === 1 && keys[0] === 'attendance';
     const isContentEdit = keys.length > 0 && !isAttendanceOnly && !data.isMotm;
+    const payload = isContentEdit
+      ? { ...data, updatedBy: currentUser?.nick || 'Yönetim', updatedAt: new Date().toISOString() }
+      : data;
+    await setDoc(doc(db, 'announcements', id.toString()), payload, { merge: true });
     if (isContentEdit) {
       const existing = announcements.find(a => String(a.id) === String(id));
       const actor = getActorNick();

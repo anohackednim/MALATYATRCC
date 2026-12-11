@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { MapPin, Navigation, X, Compass } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { MapPin, Navigation, X, Compass, Plus, Minus, RotateCcw } from 'lucide-react';
 
 // 81 İl: [plaka, ad, lat, lon]
 const PROVINCES = [
@@ -254,7 +254,67 @@ export default function TurkeyRidesMap({
   onSelectDestination,
 }) {
   const [hovered, setHovered] = useState(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const dragRef = useRef(null);
+  const svgRef = useRef(null);
   const malatyaPt = project(38.35, 38.31);
+
+  const clampPan = (nx, ny, z) => {
+    const maxX = (1000 - 1000 / z) / 2;
+    const maxY = (450 - 450 / z) / 2;
+    return {
+      x: Math.max(-maxX, Math.min(maxX, nx)),
+      y: Math.max(-maxY, Math.min(maxY, ny)),
+    };
+  };
+
+  const handleZoomIn = () => {
+    setZoom((prev) => {
+      const next = Math.min(4, Number((prev + 0.5).toFixed(1)));
+      setPan((p) => (prev === 1 ? clampPan(malatyaPt.x - 500, malatyaPt.y - 225, next) : clampPan(p.x, p.y, next)));
+      return next;
+    });
+  };
+
+  const handleZoomOut = () => {
+    setZoom((prev) => {
+      const next = Math.max(1, Number((prev - 0.5).toFixed(1)));
+      if (next === 1) setPan({ x: 0, y: 0 });
+      else setPan((p) => clampPan(p.x, p.y, next));
+      return next;
+    });
+  };
+
+  const handleZoomReset = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+
+  const handlePointerDown = (e) => {
+    if (zoom <= 1) return;
+    dragRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const handlePointerMove = (e) => {
+    if (!dragRef.current || zoom <= 1 || !svgRef.current) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    const scaleX = (1000 / zoom) / (rect.width || 1);
+    const scaleY = (450 / zoom) / (rect.height || 1);
+    const dx = (e.clientX - dragRef.current.x) * scaleX;
+    const dy = (e.clientY - dragRef.current.y) * scaleY;
+    setPan(clampPan(dragRef.current.panX - dx, dragRef.current.panY - dy, zoom));
+  };
+
+  const handlePointerUp = () => {
+    dragRef.current = null;
+  };
+
+  const vw = 1000 / zoom;
+  const vh = 450 / zoom;
+  const vx = 500 - vw / 2 + pan.x;
+  const vy = 225 - vh / 2 + pan.y;
 
   // Hem resmi sürüşler (rides) hem onaylanan bireysel/ekstra KM sürüşleri (kmRequests) eksiksiz birleştirilir
   const approvedRides = useMemo(() => {
@@ -391,11 +451,54 @@ export default function TurkeyRidesMap({
 
       {/* Mobil & Masaüstü Tam Orantılı Harita Alanı */}
       <div className="relative bg-[#070707] px-1.5 sm:px-4 pt-2.5 pb-2 w-full">
-        <div className="w-full" style={{ aspectRatio: '1000 / 450' }}>
+        {/* Yakınlaştır / Uzaklaştır / Sıfırla Kontrolleri (Mobil & Masaüstü) */}
+        <div className="absolute top-3.5 right-3 sm:right-5 z-20 flex items-center gap-1 bg-[#111111]/90 backdrop-blur-md border border-[#2c2c2c] rounded-xl p-1 shadow-lg">
+          <button
+            type="button"
+            onClick={handleZoomIn}
+            disabled={zoom >= 4}
+            aria-label="Haritayı yakınlaştır"
+            title="Yakınlaştır"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#1a1a1a] hover:bg-[#22c55e] hover:text-black disabled:opacity-35 text-white flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <Plus size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={handleZoomOut}
+            disabled={zoom <= 1}
+            aria-label="Haritayı uzaklaştır"
+            title="Uzaklaştır"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#1a1a1a] hover:bg-[#22c55e] hover:text-black disabled:opacity-35 text-white flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <Minus size={14} />
+          </button>
+          {zoom > 1 && (
+            <button
+              type="button"
+              onClick={handleZoomReset}
+              aria-label="Haritayı sıfırla"
+              title="Sıfırla (1x)"
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#22c55e22] border border-[#22c55e44] text-[#4ade80] hover:bg-[#22c55e] hover:text-black flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <RotateCcw size={13} />
+            </button>
+          )}
+        </div>
+
+        <div
+          className="w-full overflow-hidden rounded-lg"
+          style={{ aspectRatio: '1000 / 450', touchAction: zoom > 1 ? 'none' : 'pan-y' }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+        >
           <svg
-            viewBox="0 0 1000 450"
+            ref={svgRef}
+            viewBox={`${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`}
             preserveAspectRatio="xMidYMid meet"
-            className="w-full h-full block select-none"
+            className={`w-full h-full block select-none ${zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''}`}
             role="img"
             aria-label="TRCC Malatya Onaylı Sürüşler ve Etkinlikler Türkiye Haritası"
           >

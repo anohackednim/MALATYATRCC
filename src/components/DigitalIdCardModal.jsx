@@ -478,28 +478,34 @@ export default function DigitalIdCardModal({ user, onClose }) {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose} style={{ zIndex: 9999 }}>
+    <div
+      className="modal-overlay !items-center !justify-center !p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] overflow-y-auto"
+      onClick={onClose}
+      style={{ zIndex: 9999 }}
+    >
       <div
-        className="w-full max-w-[360px] mx-auto p-3 fade-in flex flex-col items-center"
+        className="w-full max-w-[360px] mx-auto fade-in flex flex-col items-center my-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Kapat Barı */}
+        {/* Kapat Barı — Çentikli telefonlarda daima görünür, yüksek kontrastlı */}
         <div className="w-full flex items-center justify-between mb-2 px-1">
           <span className="font-stencil text-[#efbc4b] text-xs tracking-widest">
             INSTAGRAM STORY KARTI (9:16 HD)
           </span>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#1a1a1a] border border-[#2a2a2a] text-[#888] hover:text-white flex items-center justify-center cursor-pointer"
+            aria-label="Kapat"
+            className="px-3 py-1.5 rounded-full bg-[#e40615] hover:bg-[#ff1a2a] text-white font-stencil text-xs flex items-center gap-1 shadow-[0_0_14px_rgba(228,6,21,0.45)] cursor-pointer active:scale-95 transition-transform"
           >
-            <X size={16} />
+            <X size={14} /> Kapat
           </button>
         </div>
 
         {/* 1080×1920 Gerçek Canvas Çıktısının Birebir Önizlemesi */}
         <div
           className="w-full relative rounded-2xl overflow-hidden bg-[#070707] shadow-[0_25px_70px_rgba(0,0,0,0.95)] flex items-center justify-center border border-[#222]"
-          style={{ aspectRatio: '9 / 16', maxHeight: '72vh' }}
+          style={{ aspectRatio: '9 / 16', maxHeight: '62dvh' }}
         >
           {rendering || !previewUrl ? (
             <div className="text-center space-y-2 p-6">

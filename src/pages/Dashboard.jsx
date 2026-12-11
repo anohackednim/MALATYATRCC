@@ -187,6 +187,8 @@ export default function Dashboard() {
         }
       }
       if (ann.location) lines.push(`📍 *Buluşma Yeri:* ${ann.location}`);
+      if (ann.author) lines.push(`👤 *Yayınlayan:* ${ann.author}`);
+      if (ann.updatedBy) lines.push(`✏️ *Düzenleyen:* ${ann.updatedBy}`);
       if (ann.desc) {
         lines.push('');
         lines.push('📝 *Detaylar:*');
@@ -199,6 +201,8 @@ export default function Dashboard() {
       lines.push('📢 *TRCC MALATYA • DUYURU*');
       lines.push('━━━━━━━━━━━━━━━━━━');
       if (ann.title) lines.push(`📌 *${ann.title.toUpperCase()}*`);
+      if (ann.author) lines.push(`👤 *Yayınlayan:* ${ann.author}`);
+      if (ann.updatedBy) lines.push(`✏️ *Düzenleyen:* ${ann.updatedBy}`);
       if (ann.desc) {
         lines.push('');
         lines.push(ann.desc.trim());
@@ -399,28 +403,28 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-center gap-5">
+              <div className="flex flex-row items-center gap-4 sm:gap-5">
                 {/* Avatar */}
                 <div className="relative flex-shrink-0">
                   <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 border-[#efbc4b] overflow-hidden bg-[#222] shadow-[0_0_25px_rgba(239,188,75,0.4)] flex items-center justify-center">
                     {motmUser.avatar
                       ? <img src={motmUser.avatar} className="w-full h-full object-cover" alt={motmUser.nick} />
-                      : <span className="text-4xl text-[#efbc4b] font-stencil">{motmUser.nick?.charAt(0)}</span>}
+                      : <span className="text-3xl sm:text-4xl text-[#efbc4b] font-stencil">{motmUser.nick?.charAt(0)}</span>}
                   </div>
-                  <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-[#efbc4b] text-black font-stencil text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-widest shadow-md whitespace-nowrap font-bold">
+                  <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-[#efbc4b] text-black font-stencil text-[9px] sm:text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-widest shadow-md whitespace-nowrap font-bold">
                     AYIN ÜYESİ 🏆
                   </div>
                 </div>
 
                 {/* Bilgiler */}
-                <div className="flex-1 text-center sm:text-left">
-                  <div className="font-stencil text-white text-3xl sm:text-4xl tracking-wide drop-shadow-[0_0_12px_rgba(239,188,75,0.3)]">
+                <div className="flex-1 min-w-0 text-left">
+                  <div className="font-stencil text-white text-2xl sm:text-4xl tracking-wide drop-shadow-[0_0_12px_rgba(239,188,75,0.3)] truncate">
                     {motmUser.nick}
                   </div>
                   <div className="text-[#efbc4b] text-xs font-stencil mt-0.5">{motmUser.name} — {motmUser.role}</div>
 
                   {memberOfMonth.reason && (
-                    <div className="mt-3 p-3 bg-[#0a0a0a88] border border-[#efbc4b22] rounded-xl text-[#ccc] text-sm italic leading-relaxed">
+                    <div className="mt-2.5 p-2.5 sm:p-3 bg-[#0a0a0a88] border border-[#efbc4b22] rounded-xl text-[#ccc] text-xs sm:text-sm italic leading-relaxed">
                       “{memberOfMonth.reason}”
                     </div>
                   )}
@@ -653,52 +657,110 @@ export default function Dashboard() {
                   const katilmayanlar = Object.entries(att).filter(([uid, st]) => st === 'Katılmıyorum').map(([uid]) => users.find(u => String(u.id) === String(uid))?.nick || 'Bilinmeyen');
                   const belirsizler = Object.entries(att).filter(([uid, st]) => st === 'Belirsiz').map(([uid]) => users.find(u => String(u.id) === String(uid))?.nick || 'Bilinmeyen');
 
+                  const isMotm = isMotmAnnouncement(ann);
+                  const isEv = ann.isEvent !== false && !isMotm;
                   return (
-                    <div key={ann.id} className="flex gap-3 p-3 bg-[#111] rounded-lg border border-[#1a1a1a] relative overflow-hidden flex-col">
-                      {isNew && <div className="absolute top-0 right-0 w-1.5 h-full bg-[#e40615] shadow-[0_0_8px_#e40615]"></div>}
-                      
-                      <div className="flex gap-3">
-                        <div className="w-10 h-10 rounded-full bg-[#1a1a1a] border border-[#222] flex items-center justify-center flex-shrink-0">
-                          <Megaphone size={16} className="text-[#efbc4b]" />
-                        </div>
-                        <div className="flex-1 min-w-0 pr-2">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="font-stencil text-xs text-[#efbc4b]">{ann.author}</span>
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => handleShareAnnouncementWhatsApp(ann)}
-                                className="px-2 py-0.5 rounded-md bg-[#16a34a1a] border border-[#16a34a55] text-[#4ade80] hover:bg-[#16a34a] hover:text-white transition-colors flex items-center gap-1 text-[10px] font-stencil cursor-pointer"
-                                title="WhatsApp Grubunda Paylaş"
-                              >
-                                <MessageCircle size={11} />
-                                <span>WP</span>
-                              </button>
-                              {ann.isEvent !== false && !isMotmAnnouncement(ann) && ann.date && (
-                                <span className="text-xs text-[#555] font-stencil">
-                                  {ann.date.includes('T')
-                                    ? `${new Date(ann.date).toLocaleDateString('tr-TR')} ${new Date(ann.date).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`
-                                    : new Date(ann.date).toLocaleDateString('tr-TR')}
-                                </span>
-                              )}
-                              {canAnnounce && (
-                                <button onClick={() => {
-                                  const doDel = typeof window !== 'undefined' && window.confirm
-                                    ? window.confirm('Bu duyuruyu silmek istediğinize emin misiniz?')
-                                    : true;
-                                  if (doDel) {
-                                    deleteAnnouncement(ann.id);
-                                    toast.success('Duyuru silindi.');
-                                  }
-                                }} className="text-[#555] hover:text-[#e40615] transition-colors p-1">
-                                  <Trash2 size={13} />
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                          {ann.title && <div className="text-white font-stencil text-sm mb-1">{ann.title}</div>}
-                          <p className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap">{ann.desc}</p>
+                    <div
+                      key={ann.id}
+                      className={`p-4 rounded-xl border relative overflow-hidden flex flex-col ${
+                        isMotm
+                          ? 'bg-gradient-to-b from-[#efbc4b14] to-[#0d0d0d] border-[#efbc4b55]'
+                          : isEv
+                            ? 'bg-gradient-to-b from-[#efbc4b0c] to-[#0d0d0d] border-[#efbc4b33]'
+                            : 'bg-gradient-to-b from-[#151515] to-[#0d0d0d] border-[#222]'
+                      }`}
+                    >
+                      {isNew && <div className="absolute top-0 right-0 w-1 h-full bg-[#e40615] shadow-[0_0_8px_#e40615]"></div>}
+
+                      {/* Üst Bar: Sol Tür Etiketi, Sağ WP + Sil */}
+                      <div className="flex items-center justify-between gap-2 mb-2.5">
+                        <span className={`text-[10px] font-stencil px-2 py-0.5 rounded-full ${
+                          isMotm
+                            ? 'bg-[#efbc4b] text-black'
+                            : isEv
+                              ? 'bg-[#efbc4b22] text-[#efbc4b] border border-[#efbc4b44]'
+                              : 'bg-[#1a1a1a] text-[#bbb] border border-[#2a2a2a]'
+                        }`}>
+                          {isMotm ? '🏆 AYIN ÜYESİ' : isEv ? '📅 ETKİNLİK' : '📢 DUYURU'}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => handleShareAnnouncementWhatsApp(ann)}
+                            className="px-2 py-0.5 rounded-md bg-[#16a34a1a] border border-[#16a34a55] text-[#4ade80] hover:bg-[#16a34a] hover:text-white transition-colors flex items-center gap-1 text-[10px] font-stencil cursor-pointer"
+                            title="WhatsApp Grubunda Paylaş"
+                          >
+                            <MessageCircle size={11} />
+                            <span>WP</span>
+                          </button>
+                          {canAnnounce && (
+                            <button onClick={() => {
+                              const doDel = typeof window !== 'undefined' && window.confirm
+                                ? window.confirm('Bu duyuruyu silmek istediğinize emin misiniz?')
+                                : true;
+                              if (doDel) {
+                                deleteAnnouncement(ann.id);
+                                toast.success('Duyuru silindi.');
+                              }
+                            }} className="text-[#555] hover:text-[#e40615] transition-colors p-1 cursor-pointer">
+                              <Trash2 size={13} />
+                            </button>
+                          )}
                         </div>
                       </div>
+
+                      {/* Ortalanmış Logo + Başlık + Yayınlayan / Düzenleyen */}
+                      <div className="flex flex-col items-center text-center pb-2.5">
+                        <div className="w-10 h-10 rounded-xl bg-[#141414] border border-[#efbc4b33] flex items-center justify-center mb-2 shadow-[0_0_12px_rgba(239,188,75,0.12)]">
+                          <img
+                            src="/logo-malatya.png"
+                            alt="TRCC Malatya"
+                            className="w-7 h-7 object-contain"
+                            onError={(e) => { e.target.style.display = 'none'; }}
+                          />
+                        </div>
+                        {ann.title && (
+                          <div className={`font-stencil text-base leading-snug ${isEv || isMotm ? 'text-[#efbc4b]' : 'text-white'}`}>
+                            {ann.title}
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-center justify-center gap-x-2 mt-1 text-[10px] font-stencil">
+                          {ann.author && (
+                            <span className="text-[#888]">
+                              Yayınlayan: <strong className="text-[#efbc4b]">{ann.author}</strong>
+                            </span>
+                          )}
+                          {ann.updatedBy && (
+                            <span className="text-[#666]">
+                              • Düzenleyen: <strong className="text-[#bbb]">{ann.updatedBy}</strong>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Açıklama */}
+                      {ann.desc && (
+                        <p className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap text-center border-t border-[#1e1e1e] pt-2.5">
+                          {ann.desc}
+                        </p>
+                      )}
+
+                      {/* Etkinlik Tarih & Konum Rozetleri */}
+                      {isEv && (ann.date || ann.location) && (
+                        <div className="flex flex-wrap items-center justify-center gap-2 mt-3 pt-2.5 border-t border-[#1e1e1e] text-[11px]">
+                          {ann.date && (
+                            <span className="px-2 py-0.5 rounded bg-[#141414] border border-[#242424] text-[#efbc4b] font-mono">
+                              📅 {ann.date.includes('T')
+                                ? `${new Date(ann.date).toLocaleDateString('tr-TR')} • ${new Date(ann.date).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`
+                                : new Date(ann.date).toLocaleDateString('tr-TR')}
+                            </span>
+                          )}
+                          {ann.location && (
+                            <span className="px-2 py-0.5 rounded bg-[#141414] border border-[#242424] text-white">
+                              📍 {ann.location}
+                            </span>
+                          )}
+                        </div>
+                      )}
 
                       {/* Katılım Durumu Seçenekleri (Sadece Etkinliklerde, Ayın Üyesi hariç) */}
                       {ann.isEvent !== false && !isMotmAnnouncement(ann) && (
