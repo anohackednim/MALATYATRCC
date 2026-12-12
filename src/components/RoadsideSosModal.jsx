@@ -72,13 +72,31 @@ export default function RoadsideSosModal({ onClose }) {
     setSending(true);
     try {
       const nick = (currentUser?.nick || 'Üye').toUpperCase();
+      const bikeStr = currentUser?.bike?.brand
+        ? `${currentUser.bike.brand} ${currentUser.bike.model || ''}${currentUser.bike.plate ? ` (${currentUser.bike.plate})` : ''}`.trim()
+        : '';
+      const sosId = Date.now();
       await broadcastNotification({
+        id: sosId,
+        type: 'sos',
         title: `🚨 ACİL YOL YARDIMI: ${nick}`,
-        body: `${reason}${customNote.trim() ? ' — ' + customNote.trim() : ''}${mapsLink ? ' | Konum: ' + mapsLink : ''}`,
-        url: '/',
+        body: `${reason}${customNote.trim() ? ' — ' + customNote.trim() : ''}${coords ? ' • 📍 GPS Konumu Eklendi (Harita için dokun)' : ''}`,
+        url: `/?sos=${sosId}`,
+        sosData: {
+          nick,
+          name: currentUser?.name || '',
+          phone: currentUser?.phone || '',
+          bloodGroup: currentUser?.bloodGroup || '',
+          bike: bikeStr,
+          reason,
+          note: customNote.trim(),
+          lat: coords?.lat || '',
+          lng: coords?.lng || '',
+          mapsLink: mapsLink || '',
+        },
         excludeUserId: currentUser?.id,
       });
-      toast.success('Acil yol yardımı bildirimi tüm kulüp üyelerine gönderildi!');
+      toast.success('🚨 Acil S.O.S bildirimi tüm kulüp üyelerine gönderildi!');
       onClose();
     } catch (err) {
       toast.error('Bildirim gönderilemedi: ' + (err.message || 'Hata'));

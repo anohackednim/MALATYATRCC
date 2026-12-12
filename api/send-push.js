@@ -61,7 +61,7 @@ export default async function handler(req, res) {
 
     const serviceAccount = JSON.parse(rawSa);
     const bodyObj = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    const { tokens = [], title, body, url = '/', tag } = bodyObj;
+    const { tokens = [], title, body, url = '/', tag, type = 'normal' } = bodyObj;
 
     const uniqueTokens = Array.from(new Set((tokens || []).filter(Boolean)));
     if (uniqueTokens.length === 0 || !title) {
@@ -101,6 +101,7 @@ export default async function handler(req, res) {
                   body: body || '',
                   url: url || '/',
                   tag: notifTag,
+                  type: String(type || 'normal'),
                 },
               },
             }),

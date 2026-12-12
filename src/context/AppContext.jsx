@@ -61,6 +61,7 @@ export const AppProvider = ({ children }) => {
   const [archivedUsers, setArchivedUsers] = useState([]);
   const [adminLogs, setAdminLogs] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [activeSosAlert, setActiveSosAlert] = useState(null);
 
   const notifInitializedRef = useRef(false);
   const seenNotifIdsRef = useRef(new Set());
@@ -93,12 +94,14 @@ export const AppProvider = ({ children }) => {
     (currentUserRef.current?.nick || currentUser?.nick || 'Yönetim').toString().trim().toUpperCase();
 
   // Tüm cihazlara (açık PWA + kilitli/kapalı telefonlara FCM Push) canlı bildirim yayınla
-  const broadcastNotification = async ({ title, body, url = '/', targetRoles = null, excludeUserId = null }) => {
+  const broadcastNotification = async ({ id: customId = null, type = 'normal', sosData = null, title, body, url = '/', targetRoles = null, excludeUserId = null }) => {
     try {
-      const id = Date.now();
+      const id = customId || Date.now();
       const tag = `trcc-live-${id}`;
       const payload = cleanData({
         id,
+        type,
+        sosData: sosData || null,
         title,
         body,
         url,
@@ -109,7 +112,7 @@ export const AppProvider = ({ children }) => {
       });
       await setDoc(doc(db, 'notifications', id.toString()), payload);
 
-      // Kilitli / kapalı telefonlar için Netlify FCM Push Function'ını tetikle
+      // Kilitli / kapalı telefonlar için Push Function'ını tetikle
       const allUsers = usersRef.current || [];
       const targetTokens = [];
       const tokenOwnerDocMap = new Map();
@@ -145,6 +148,7 @@ export const AppProvider = ({ children }) => {
             body,
             url,
             tag,
+            type,
           }),
         })
           .then((r) => (r.ok ? r.json() : null))
@@ -270,21 +274,37 @@ export const AppProvider = ({ children }) => {
             notifTs >= visibleSinceRef.current - 3000;
 
           if (isLiveWhileActive) {
-            try {
-              toast.custom(
-                (t) => (
-                  <LiveNotificationToast
-                    t={t}
-                    title={notif.title}
-                    body={notif.body || ''}
-                  />
-                ),
-                {
-                  id: notif.tag || `trcc-live-${docId}`,
-                  duration: 7000,
-                }
-              );
-            } catch (_) {}
+            const isSosNotif =
+              notif.type === 'sos' ||
+              Boolean(notif.sosData) ||
+              String(notif.title || '').toUpperCase().includes('ACİL YOL YARDIMI');
+
+            if (isSosNotif) {
+              // Canlı S.O.S geldiğinde sirenli acil yardım bilgi kartını anında aç
+              setActiveSosAlert({ ...notif, docId });
+            } else {
+              try {
+                toast.custom(
+                  (t) => (
+                    <LiveNotificationToast
+                      t={t}
+                      title={notif.title}
+                      body={notif.body || ''}
+                      isSos={false}
+                      onOpen={() => {
+                        if (notif.url && notif.url.startsWith('/')) {
+                          window.dispatchEvent(new CustomEvent('trcc:navigate', { detail: notif.url }));
+                        }
+                      }}
+                    />
+                  ),
+                  {
+                    id: notif.tag || `trcc-live-${docId}`,
+                    duration: 7000,
+                  }
+                );
+              } catch (_) {}
+            }
           } else if (!isAppVisible && !Number.isNaN(notifTs) && ageMs <= 25000) {
             // Uygulama arka plandaysa ve cihazda aktif FCM Push yoksa yedek olarak yerel SW bildirimi gönder (çift bildirimi engeller)
             try {
@@ -1741,7 +1761,8 @@ export const AppProvider = ({ children }) => {
     yearlyArchives, generateYearlyReport, runYearEndRollover,
     archivedUsers, updateArchivedUser, deleteArchivedUser,
     adminLogs, addAdminLog, rollbackAdminLog,
-    notifications, broadcastNotification
+    notifications, broadcastNotification,
+    activeSosAlert, setActiveSosAlert
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

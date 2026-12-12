@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import BirthdayCelebration from './BirthdayCelebration';
 import RoadsideSosModal from './RoadsideSosModal';
+import SosAlertModal from './SosAlertModal';
 import { useApp } from '../context/AppContext';
 import {
   LayoutDashboard, Users, MapPin, Megaphone,
@@ -96,7 +97,7 @@ const NAV = [
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentUser, logout, hasRole, announcements, users, memberOfMonth, feedbacks, notifications, broadcastNotification } = useApp();
+  const { currentUser, logout, hasRole, announcements, users, memberOfMonth, feedbacks, notifications, broadcastNotification, activeSosAlert, setActiveSosAlert } = useApp();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showMotm, setShowMotm] = useState(false);
   const [motmUser, setMotmUser] = useState(null);
@@ -149,6 +150,32 @@ export default function Layout() {
   useEffect(() => {
     scrollMainToTop();
   }, [location.pathname, location.search]);
+
+  // Bildirim baloncuğuna tıklandığında ilgili sayfaya yönlendir
+  useEffect(() => {
+    const onNav = (e) => {
+      if (e.detail && typeof e.detail === 'string') {
+        navigate(e.detail);
+        scrollMainToTop();
+      }
+    };
+    window.addEventListener('trcc:navigate', onNav);
+    return () => window.removeEventListener('trcc:navigate', onNav);
+  }, [navigate]);
+
+  // Telefon bildiriminden ?sos=<id> ile gelindiyse Acil SOS Bilgi Kartını anında aç
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const sosParam = params.get('sos');
+    if (!sosParam || !notifications || notifications.length === 0) return;
+    const found = notifications.find(
+      (n) => String(n.id) === String(sosParam) || String(n.docId) === String(sosParam)
+    );
+    if (found) {
+      setActiveSosAlert(found);
+      navigate(location.pathname, { replace: true });
+    }
+  }, [location.search, location.pathname, notifications, navigate, setActiveSosAlert]);
 
   const handleLogout = () => {
     logout();
@@ -661,6 +688,12 @@ export default function Layout() {
           </div>
         )}
         {showSosModal && <RoadsideSosModal onClose={() => setShowSosModal(false)} />}
+        {activeSosAlert && (
+          <SosAlertModal
+            notification={activeSosAlert}
+            onClose={() => setActiveSosAlert(null)}
+          />
+        )}
 
         {/* Bildirim Merkezi Modalı (Zil) */}
         {showNotifModal && (
@@ -703,25 +736,38 @@ export default function Layout() {
                     const ts = n.createdAt ? new Date(n.createdAt).getTime() : Number(n.id || 0);
                     const isMine = currentUser?.id && n.excludeUserId && String(n.excludeUserId) === String(currentUser.id);
                     const isFresh = !isMine && ts > prevSeenNotifAt;
+                    const isSosItem =
+                      n.type === 'sos' ||
+                      Boolean(n.sosData) ||
+                      String(n.title || '').toUpperCase().includes('ACİL YOL YARDIMI');
                     return (
                       <div
                         key={n.docId || n.id}
                         onClick={() => {
                           setShowNotifModal(false);
+                          if (isSosItem) {
+                            setActiveSosAlert(n);
+                            return;
+                          }
                           if (n.url && n.url.startsWith('/')) {
                             navigate(n.url);
                             scrollMainToTop();
                           }
                         }}
                         className={`p-3 rounded-xl border transition-colors cursor-pointer ${
-                          isFresh
-                            ? 'bg-[#efbc4b0d] border-[#efbc4b44] hover:border-[#efbc4b88]'
-                            : 'bg-[#121212] border-[#1e1e1e] hover:border-[#333]'
+                          isSosItem
+                            ? 'bg-[#e4061518] border-[#e40615] hover:bg-[#e4061528]'
+                            : isFresh
+                              ? 'bg-[#efbc4b0d] border-[#efbc4b44] hover:border-[#efbc4b88]'
+                              : 'bg-[#121212] border-[#1e1e1e] hover:border-[#333]'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div className={`text-xs font-semibold leading-snug flex items-center gap-1.5 flex-wrap ${isFresh ? 'text-[#efbc4b]' : 'text-white'}`}>
+                          <div className={`text-xs font-semibold leading-snug flex items-center gap-1.5 flex-wrap ${isSosItem ? 'text-[#f87171]' : isFresh ? 'text-[#efbc4b]' : 'text-white'}`}>
                             <span>{n.title}</span>
+                            {isSosItem && (
+                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#e40615] text-white font-stencil">KONUM &amp; ARA</span>
+                            )}
                             {isMine && (
                               <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#1f1f1f] text-[#888] font-stencil">SEN</span>
                             )}

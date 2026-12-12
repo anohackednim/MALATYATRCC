@@ -71,7 +71,7 @@ export const handler = async (event) => {
     }
 
     const serviceAccount = JSON.parse(rawSa);
-    const { tokens = [], title, body, url = '/', tag } = JSON.parse(event.body || '{}');
+    const { tokens = [], title, body, url = '/', tag, type = 'normal' } = JSON.parse(event.body || '{}');
 
     const uniqueTokens = Array.from(new Set((tokens || []).filter(Boolean)));
     if (uniqueTokens.length === 0 || !title) {
@@ -115,6 +115,7 @@ export const handler = async (event) => {
                   body: body || '',
                   url: url || '/',
                   tag: notifTag,
+                  type: String(type || 'normal'),
                 },
               },
             }),

@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────
 // iOS 16.4+, Android Chrome, Firefox, Edge uyumlu
 
-const CACHE_VERSION = 'trcc-v7';
+const CACHE_VERSION = 'trcc-v8';
 const CACHE_ASSETS = ['/'];
 const recentNotifTags = new Map();
 
@@ -124,15 +124,23 @@ self.addEventListener('push', (event) => {
     payload.notification?.tag ||
     ('trcc-push-' + Date.now());
 
+  const isSos =
+    payload.data?.type === 'sos' ||
+    String(title).toUpperCase().includes('ACİL YOL YARDIMI') ||
+    String(title).toUpperCase().includes('S.O.S');
+
   const options = {
     body,
     icon: '/logo-malatya.png',
     badge: '/logo-malatya.png',
-    vibrate: [150, 50, 150],
+    // SOS için gerçek Mors Kodu (... --- ...) titreşimi ve ekranda kalıcı acil uyarı
+    vibrate: isSos
+      ? [180, 90, 180, 90, 180, 220, 480, 120, 480, 120, 480, 220, 180, 90, 180, 90, 180]
+      : [150, 50, 150],
     tag,
-    renotify: false,
-    requireInteraction: false,
-    data: { url }
+    renotify: isSos,
+    requireInteraction: isSos,
+    data: { url, isSos }
   };
 
   if (isDuplicateTag(tag)) return;
