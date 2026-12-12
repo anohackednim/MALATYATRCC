@@ -83,9 +83,11 @@ export default function RoadsideSosModal({ onClose }) {
         body: `${reason}${customNote.trim() ? ' — ' + customNote.trim() : ''}${coords ? ' • 📍 GPS Konumu Eklendi (Harita için dokun)' : ''}`,
         url: `/?sos=${sosId}`,
         sosData: {
+          userId: currentUser?.id ? String(currentUser.id) : '',
           nick,
           name: currentUser?.name || '',
           phone: currentUser?.phone || '',
+          emergencyPhone: currentUser?.emergencyPhone || '',
           bloodGroup: currentUser?.bloodGroup || '',
           bike: bikeStr,
           reason,

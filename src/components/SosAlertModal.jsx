@@ -12,6 +12,7 @@ import {
   Clock,
   MapPin,
 } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 
 // Web Audio API ile gerçek S.O.S. (... --- ...) acil uyarı sireni
 function playSosSiren(audioCtxRef, activeRef) {
@@ -64,6 +65,7 @@ function playSosSiren(audioCtxRef, activeRef) {
 }
 
 export default function SosAlertModal({ notification, onClose }) {
+  const { users } = useApp();
   const [muted, setMuted] = useState(false);
   const audioCtxRef = useRef(null);
   const sirenActiveRef = useRef(false);
@@ -91,7 +93,33 @@ export default function SosAlertModal({ notification, onClose }) {
   if (!notification) return null;
 
   const sos = notification.sosData || {};
-  const nick = (sos.nick || notification.title?.replace(/🚨\s*ACİL YOL YARDIMI:\s*/i, '') || 'ÜYE').toUpperCase();
+  const rawNick = (sos.nick || notification.title?.replace(/🚨\s*ACİL YOL YARDIMI:\s*/i, '') || 'ÜYE').trim().toUpperCase();
+
+  // Eski veya yeni tüm SOS bildirimlerinde üyenin güncel telefon, kan grubu, acil kişi ve motor bilgilerini canlı üye listesinden eşleştir
+  const matchedMember = (users || []).find(
+    (u) =>
+      (sos.userId && String(u.id) === String(sos.userId)) ||
+      (notification.excludeUserId && String(u.id) === String(notification.excludeUserId)) ||
+      (u.nick && u.nick.trim().toUpperCase() === rawNick)
+  );
+
+  const nick = (matchedMember?.nick || rawNick || 'ÜYE').toUpperCase();
+  const fullName = sos.name || matchedMember?.name || '';
+  const bloodGroup = sos.bloodGroup || matchedMember?.bloodGroup || '';
+  const phoneDisplay = sos.phone || matchedMember?.phone || '';
+  const emergencyPhone = sos.emergencyPhone || matchedMember?.emergencyPhone || '';
+  const bikeText =
+    sos.bike ||
+    (matchedMember?.bike?.brand
+      ? `${matchedMember.bike.brand} ${matchedMember.bike.model || ''}${matchedMember.bike.plate ? ` (${matchedMember.bike.plate})` : ''}`.trim()
+      : '');
+
+  const rawBodyClean = (notification.body || '').replace(/\s*\|\s*Konum:\s*https?:\/\/[^\s]+/i, '').trim();
+  const reasonText = sos.reason || rawBodyClean.split('—')[0]?.trim() || 'Acil Destek Gerekli';
+  const noteText =
+    sos.note ||
+    (rawBodyClean.includes('—') ? rawBodyClean.split('—').slice(1).join('—').trim() : '');
+
   const mapsUrl =
     sos.mapsLink ||
     (sos.lat && sos.lng ? `https://www.google.com/maps/dir/?api=1&destination=${sos.lat},${sos.lng}` : '') ||
@@ -102,7 +130,8 @@ export default function SosAlertModal({ notification, onClose }) {
       ? `https://www.google.com/maps/dir/?api=1&destination=${sos.lat},${sos.lng}`
       : mapsUrl;
 
-  const cleanPhone = (sos.phone || '').replace(/[^\d+]/g, '');
+  const cleanPhone = phoneDisplay.replace(/[^\d+]/g, '');
+  const cleanEmergencyPhone = emergencyPhone.replace(/[^\d+]/g, '');
   const waPhone = cleanPhone.replace(/^\+/, '').replace(/^0/, '90');
 
   const timeText = notification.createdAt
@@ -182,41 +211,48 @@ export default function SosAlertModal({ notification, onClose }) {
             <div className="min-w-0">
               <div className="text-[10px] font-stencil text-[#f87171] tracking-widest">YARDIM İSTEYEN ÜYE</div>
               <div className="font-stencil text-white text-2xl leading-tight truncate mt-0.5">{nick}</div>
-              {sos.name && <div className="text-xs text-[#aaa]">{sos.name}</div>}
+              {fullName && <div className="text-xs text-[#bbb]">{fullName}</div>}
+              {phoneDisplay && (
+                <div className="text-xs text-[#efbc4b] font-mono mt-1 flex items-center gap-1.5">
+                  <Phone size={12} /> {phoneDisplay}
+                </div>
+              )}
             </div>
-            {sos.bloodGroup && (
+            {bloodGroup && (
               <div className="px-3 py-1.5 rounded-xl bg-[#e4061522] border border-[#e40615] text-center flex-shrink-0">
                 <div className="text-[9px] font-stencil text-[#f87171] flex items-center justify-center gap-1">
                   <Droplets size={10} /> KAN
                 </div>
-                <div className="font-stencil text-white text-base leading-none mt-0.5">{sos.bloodGroup}</div>
+                <div className="font-stencil text-white text-base leading-none mt-0.5">{bloodGroup}</div>
               </div>
             )}
           </div>
 
-          {/* Durum & Not */}
-          <div className="p-3.5 rounded-xl bg-[#111] border border-[#222] space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-stencil text-[#888] tracking-wider">DURUM / OLAY</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#e4061522] border border-[#e4061555] text-[#f87171] text-[11px] font-stencil">
-                {sos.reason || 'Acil Destek'}
-              </span>
+          {/* Belirgin Durum / Olay Kutusu */}
+          <div className="p-4 rounded-xl bg-[#e4061524] border-2 border-[#e40615] shadow-[0_0_24px_rgba(228,6,21,0.22)] space-y-2.5">
+            <div className="text-[10px] font-stencil text-[#fca5a5] tracking-widest flex items-center gap-1.5">
+              <AlertTriangle size={13} className="text-[#efbc4b]" /> BİLDİRİLEN DURUM / OLAY
             </div>
-            {(sos.note || (!sos.reason && notification.body)) && (
-              <p className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap">
-                {sos.note || notification.body}
-              </p>
-            )}
-            {sos.bike && (
-              <div className="pt-2 border-t border-[#1e1e1e] flex items-center gap-2 text-xs text-[#efbc4b] font-stencil">
-                <Bike size={14} /> <span>{sos.bike}</span>
+            <div className="font-stencil text-white text-xl sm:text-2xl leading-snug tracking-wide uppercase">
+              ⚠️ {reasonText}
+            </div>
+            {noteText && (
+              <div className="p-2.5 rounded-lg bg-black/45 border border-[#e4061544] text-sm text-white leading-relaxed whitespace-pre-wrap">
+                {noteText}
               </div>
             )}
-            {sos.lat && sos.lng && (
-              <div className="pt-1 flex items-center gap-1.5 text-[11px] font-mono text-[#4ade80]">
-                <MapPin size={12} /> GPS: {sos.lat}, {sos.lng}
-              </div>
-            )}
+            <div className="pt-2 border-t border-[#e4061533] flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+              {bikeText && (
+                <span className="flex items-center gap-1.5 text-[#efbc4b] font-stencil">
+                  <Bike size={14} /> {bikeText}
+                </span>
+              )}
+              {sos.lat && sos.lng && (
+                <span className="flex items-center gap-1 text-[11px] font-mono text-[#4ade80]">
+                  <MapPin size={12} /> {sos.lat}, {sos.lng}
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Tek Tıkla İlgili Uygulamaya Git (Haritalar, Telefon, WhatsApp) */}
@@ -272,6 +308,15 @@ export default function SosAlertModal({ notification, onClose }) {
                 </button>
               )}
             </div>
+
+            {cleanEmergencyPhone && (
+              <a
+                href={`tel:${cleanEmergencyPhone}`}
+                className="w-full py-2 px-3 rounded-xl bg-[#f9731618] border border-[#f9731655] text-[#fb923c] hover:bg-[#f97316] hover:text-black font-stencil text-xs flex items-center justify-center gap-1.5 transition-all"
+              >
+                <Phone size={13} /> ACİL YAKINI ARA: {emergencyPhone}
+              </a>
+            )}
           </div>
         </div>
       </div>
