@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, AlertTriangle, MapPin, Send, MessageCircle, Navigation, Loader2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import toast from 'react-hot-toast';
+import { playSosMorseSiren } from '../utils/sosAudio';
 
 const QUICK_REASONS = [
   'Lastik patladı',
@@ -70,6 +71,8 @@ export default function RoadsideSosModal({ onClose }) {
 
   const handlePanelBroadcast = async () => {
     setSending(true);
+    // Yardım isteyen kişinin kendi telefonunda da anında Mors S.O.S. (... --- ...) sireni + titreşimi çalsın
+    playSosMorseSiren(1);
     try {
       const nick = (currentUser?.nick || 'Üye').toUpperCase();
       const bikeStr = currentUser?.bike?.brand

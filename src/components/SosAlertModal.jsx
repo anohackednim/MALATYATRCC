@@ -13,80 +13,21 @@ import {
   MapPin,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-
-// Web Audio API ile gerçek S.O.S. (... --- ...) acil uyarı sireni
-function playSosSiren(audioCtxRef, activeRef) {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    audioCtxRef.current = ctx;
-
-    // Morse S.O.S: 3 kısa, 3 uzun, 3 kısa (ms)
-    const pattern = [
-      150, 80, 150, 80, 150, 220,
-      400, 100, 400, 100, 400, 220,
-      150, 80, 150, 80, 150,
-    ];
-
-    let offset = ctx.currentTime + 0.05;
-    for (let cycle = 0; cycle < 2; cycle += 1) {
-      for (let i = 0; i < pattern.length; i += 2) {
-        const dur = pattern[i] / 1000;
-        const gap = (pattern[i + 1] || 350) / 1000;
-
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(i >= 6 && i <= 10 ? 740 : 960, offset);
-
-        gain.gain.setValueAtTime(0.001, offset);
-        gain.gain.exponentialRampToValueAtTime(0.22, offset + 0.02);
-        gain.gain.setValueAtTime(0.22, offset + dur - 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, offset + dur);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(offset);
-        osc.stop(offset + dur);
-
-        offset += dur + gap;
-      }
-      offset += 0.45;
-    }
-
-    if (typeof navigator !== 'undefined' && navigator.vibrate) {
-      navigator.vibrate(pattern);
-    }
-    activeRef.current = true;
-  } catch {
-    // Tarayıcı otomatik ses izni vermezse sessizce devam et
-  }
-}
+import { playSosMorseSiren, stopSosMorseSiren } from '../utils/sosAudio';
 
 export default function SosAlertModal({ notification, onClose }) {
   const { users } = useApp();
   const [muted, setMuted] = useState(false);
   const audioCtxRef = useRef(null);
-  const sirenActiveRef = useRef(false);
 
   const stopSiren = () => {
-    try {
-      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
-        audioCtxRef.current.close().catch(() => {});
-      }
-      if (typeof navigator !== 'undefined' && navigator.vibrate) {
-        navigator.vibrate(0);
-      }
-    } catch {
-      // ignore
-    }
-    sirenActiveRef.current = false;
+    stopSosMorseSiren(audioCtxRef.current);
+    audioCtxRef.current = null;
   };
 
   useEffect(() => {
     if (!notification) return undefined;
-    playSosSiren(audioCtxRef, sirenActiveRef);
+    audioCtxRef.current = playSosMorseSiren(2);
     return () => stopSiren();
   }, [notification]);
 
@@ -130,9 +71,18 @@ export default function SosAlertModal({ notification, onClose }) {
       ? `https://www.google.com/maps/dir/?api=1&destination=${sos.lat},${sos.lng}`
       : mapsUrl;
 
-  const cleanPhone = phoneDisplay.replace(/[^\d+]/g, '');
-  const cleanEmergencyPhone = emergencyPhone.replace(/[^\d+]/g, '');
-  const waPhone = cleanPhone.replace(/^\+/, '').replace(/^0/, '90');
+  const normalizeTrPhone = (raw) => {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('90') && digits.length === 12) return `0${digits.slice(2)}`;
+    if (digits.startsWith('0090') && digits.length === 14) return `0${digits.slice(4)}`;
+    if (!digits.startsWith('0') && digits.length === 10) return `0${digits}`;
+    return digits;
+  };
+
+  const cleanPhone = normalizeTrPhone(phoneDisplay);
+  const cleanEmergencyPhone = normalizeTrPhone(emergencyPhone);
+  const waPhone = cleanPhone.startsWith('0') ? `90${cleanPhone.slice(1)}` : cleanPhone;
 
   const timeText = notification.createdAt
     ? new Date(notification.createdAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) +
@@ -143,7 +93,7 @@ export default function SosAlertModal({ notification, onClose }) {
   const handleToggleMute = () => {
     if (muted) {
       setMuted(false);
-      playSosSiren(audioCtxRef, sirenActiveRef);
+      audioCtxRef.current = playSosMorseSiren(2);
     } else {
       setMuted(true);
       stopSiren();
@@ -212,9 +162,9 @@ export default function SosAlertModal({ notification, onClose }) {
               <div className="text-[10px] font-stencil text-[#f87171] tracking-widest">YARDIM İSTEYEN ÜYE</div>
               <div className="font-stencil text-white text-2xl leading-tight truncate mt-0.5">{nick}</div>
               {fullName && <div className="text-xs text-[#bbb]">{fullName}</div>}
-              {phoneDisplay && (
+              {cleanPhone && (
                 <div className="text-xs text-[#efbc4b] font-mono mt-1 flex items-center gap-1.5">
-                  <Phone size={12} /> {phoneDisplay}
+                  <Phone size={12} /> {cleanPhone}
                 </div>
               )}
             </div>
@@ -314,7 +264,7 @@ export default function SosAlertModal({ notification, onClose }) {
                 href={`tel:${cleanEmergencyPhone}`}
                 className="w-full py-2 px-3 rounded-xl bg-[#f9731618] border border-[#f9731655] text-[#fb923c] hover:bg-[#f97316] hover:text-black font-stencil text-xs flex items-center justify-center gap-1.5 transition-all"
               >
-                <Phone size={13} /> ACİL YAKINI ARA: {emergencyPhone}
+                <Phone size={13} /> ACİL YAKINI ARA: {cleanEmergencyPhone}
               </a>
             )}
           </div>
