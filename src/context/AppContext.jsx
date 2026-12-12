@@ -64,6 +64,7 @@ export const AppProvider = ({ children }) => {
 
   const notifInitializedRef = useRef(false);
   const seenNotifIdsRef = useRef(new Set());
+  const visibleSinceRef = useRef(Date.now());
   const currentUserRef = useRef(currentUser);
   const usersRef = useRef(users);
   useEffect(() => {
@@ -72,6 +73,21 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     usersRef.current = users;
   }, [users]);
+
+  // Uygulama arka plandan öne döndüğünde zaman damgasını yenile (kapalıyken biriken bildirimler ekrana baloncuk olarak yağmasın)
+  useEffect(() => {
+    const markVisible = () => {
+      if (document.visibilityState === 'visible') {
+        visibleSinceRef.current = Date.now();
+      }
+    };
+    document.addEventListener('visibilitychange', markVisible);
+    window.addEventListener('focus', markVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', markVisible);
+      window.removeEventListener('focus', markVisible);
+    };
+  }, []);
 
   const getActorNick = () =>
     (currentUserRef.current?.nick || currentUser?.nick || 'Yönetim').toString().trim().toUpperCase();
@@ -240,10 +256,20 @@ export const AppProvider = ({ children }) => {
             if (!allowed) return;
           }
 
-          const isAppVisible = typeof document !== 'undefined' && document.visibilityState === 'visible';
+          const isAppVisible =
+            typeof document !== 'undefined' &&
+            document.visibilityState === 'visible';
+          const notifTs = notif.createdAt ? new Date(notif.createdAt).getTime() : Number(notif.id || 0);
+          const ageMs = Date.now() - notifTs;
+          // Yalnızca kullanıcı panelde aktifken o an yeni gelen (<25 sn ve panel açıldıktan sonra oluşmuş) bildirimler baloncuk çıkarır;
+          // panel kapalıyken/arka plandayken birikenler ASLA ekrana baloncuk olarak düşmez, sadece Zil'de toplanır.
+          const isLiveWhileActive =
+            isAppVisible &&
+            !Number.isNaN(notifTs) &&
+            ageMs <= 25000 &&
+            notifTs >= visibleSinceRef.current - 3000;
 
-          if (isAppVisible) {
-            // Uygulama içindeyken sadece şık, yukarı/sağa-sola kaydırılarak kapatılabilen baloncuk bildirimi göster
+          if (isLiveWhileActive) {
             try {
               toast.custom(
                 (t) => (
@@ -259,7 +285,7 @@ export const AppProvider = ({ children }) => {
                 }
               );
             } catch (_) {}
-          } else {
+          } else if (!isAppVisible && !Number.isNaN(notifTs) && ageMs <= 25000) {
             // Uygulama arka plandaysa ve cihazda aktif FCM Push yoksa yedek olarak yerel SW bildirimi gönder (çift bildirimi engeller)
             try {
               if (
@@ -333,35 +359,61 @@ export const AppProvider = ({ children }) => {
     return () => { if (interval) clearInterval(interval); };
   }, [currentUser?.docId, currentUser?.id]);
 
-  // Otomatik oturumla (şifre girmeden) panele giren / çevrimiçi olan üye bildirimi (3 dk spam korumalı)
+  // Otomatik oturumla panele GERÇEKTEN giren / aktif olan üye bildirimi (arka plan/hayalet sekme korumalı + 10 dk spam korumalı)
   useEffect(() => {
     if (!currentUser || !currentUser.id || users.length === 0) return;
 
-    const notifyOnlineIfNeeded = () => {
-      try {
-        if (!usersRef.current || usersRef.current.length === 0) return;
-        const now = Date.now();
-        const lastAt = Number(localStorage.getItem('trcc_last_online_notify_at') || '0');
-        if (now - lastAt < 3 * 60 * 1000) return;
-        localStorage.setItem('trcc_last_online_notify_at', String(now));
-        const nick = (currentUser.nick || 'Bir üye').toString().trim().toUpperCase();
-        broadcastNotification({
-          title: `🟢 ${nick}`,
-          body: 'Panelde çevrimiçi oldu.',
-          url: '/',
-          excludeUserId: currentUser.id,
-        });
-      } catch (_) {}
+    let pendingTimer = null;
+
+    const scheduleOnlineNotify = () => {
+      if (pendingTimer) clearTimeout(pendingTimer);
+      if (typeof document === 'undefined' || document.visibilityState !== 'visible' || !document.hasFocus()) {
+        return;
+      }
+      // 2.5 sn gerçekten panelde aktif kaldığını doğrula (telefon açılırken arka planda uyanan hayalet sekmeleri %100 engeller)
+      pendingTimer = setTimeout(() => {
+        try {
+          if (document.visibilityState !== 'visible' || !document.hasFocus()) return;
+          if (!usersRef.current || usersRef.current.length === 0) return;
+          const now = Date.now();
+          const lastAt = Number(localStorage.getItem('trcc_last_online_notify_at') || '0');
+          if (now - lastAt < 10 * 60 * 1000) return;
+          localStorage.setItem('trcc_last_online_notify_at', String(now));
+          const nick = (currentUser.nick || 'Bir üye').toString().trim().toUpperCase();
+          broadcastNotification({
+            title: `🟢 ${nick}`,
+            body: 'Panelde çevrimiçi oldu.',
+            url: '/',
+            excludeUserId: currentUser.id,
+          });
+        } catch (_) {}
+      }, 2500);
     };
 
-    notifyOnlineIfNeeded();
+    const cancelPending = () => {
+      if (pendingTimer) {
+        clearTimeout(pendingTimer);
+        pendingTimer = null;
+      }
+    };
+
+    scheduleOnlineNotify();
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
-        notifyOnlineIfNeeded();
+        scheduleOnlineNotify();
+      } else {
+        cancelPending();
       }
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', scheduleOnlineNotify);
+    window.addEventListener('blur', cancelPending);
+    return () => {
+      cancelPending();
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', scheduleOnlineNotify);
+      window.removeEventListener('blur', cancelPending);
+    };
   }, [currentUser?.id, users.length]);
 
   // Geçerli kullanıcı senkronizasyonu - docId veya id ile eşleştir
