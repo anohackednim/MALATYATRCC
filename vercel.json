@@ -17,10 +17,6 @@
   ],
   "rewrites": [
     {
-      "source": "/.netlify/functions/send-push",
-      "destination": "/api/send-push"
-    },
-    {
       "source": "/((?!api/|assets/|sw\\.js|manifest\\.json|icon-192\\.png|icon-512\\.png|logo-malatya\\.png).*)",
       "destination": "/index.html"
     }
