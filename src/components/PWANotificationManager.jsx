@@ -157,7 +157,7 @@ export default function PWANotificationManager() {
         console.warn('Service Worker kayıt hatası:', err);
       });
 
-    // Her 10 dakikada bir güncelleme denetle (Netlify deploy algıla)
+    // Check periodically for a newly deployed service worker.
     const updateInterval = setInterval(() => {
       if (registrationRef.current) {
         registrationRef.current.update().catch(() => {});
@@ -240,7 +240,7 @@ export default function PWANotificationManager() {
 
   return (
     <>
-      {/* ── 🚀 NETLIFY YENİ DEPLOY / GÜNCELLEME BANNER'I ── */}
+      {/* ── 🚀 YENİ SÜRÜM GÜNCELLEME BANNER'I ── */}
       {updateAvailable && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[99999] w-[92%] max-w-md bg-gradient-to-r from-[#efbc4b] via-[#f9cc5e] to-[#efbc4b] text-black p-3.5 rounded-2xl shadow-[0_10px_40px_rgba(239,188,75,0.5)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
