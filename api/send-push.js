@@ -41,8 +41,21 @@ async function getGoogleAccessToken(serviceAccount) {
   return tokenData.access_token;
 }
 
+const ALLOWED_ORIGINS = new Set([
+  'https://malatyatrcc.vercel.app',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+]);
+
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const origin = req.headers?.origin || '';
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return res.status(403).json({ error: 'Forbidden origin' });
+  }
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
 
@@ -63,8 +76,10 @@ export default async function handler(req, res) {
     const bodyObj = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const { tokens = [], title, body, url = '/', tag, type = 'normal' } = bodyObj;
 
-    const uniqueTokens = Array.from(new Set((tokens || []).filter(Boolean)));
-    if (uniqueTokens.length === 0 || !title) {
+    const safeTitle = typeof title === 'string' ? title.trim().slice(0, 200) : '';
+    const safeBody = typeof body === 'string' ? body.trim().slice(0, 600) : '';
+    const uniqueTokens = Array.from(new Set((Array.isArray(tokens) ? tokens : []).filter((t) => typeof t === 'string' && t.length > 10))).slice(0, 200);
+    if (uniqueTokens.length === 0 || !safeTitle) {
       return res.status(200).json({ sent: 0, skipped: true });
     }
 
@@ -97,9 +112,9 @@ export default async function handler(req, res) {
                   },
                 },
                 data: {
-                  title,
-                  body: body || '',
-                  url: url || '/',
+                  title: safeTitle,
+                  body: safeBody,
+                  url: typeof url === 'string' && url.startsWith('/') ? url : '/',
                   tag: notifTag,
                   type: String(type || 'normal'),
                 },

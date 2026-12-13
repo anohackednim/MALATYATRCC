@@ -47,7 +47,7 @@ export default function YearlyReport() {
   // Canlı verilerden üretilen rapor veya saklanan arşiv raporu
   const activeReport = useMemo(() => {
     return archivedPackage?.report || generateYearlyReport(selectedYear);
-  }, [archivedPackage, selectedYear, users, rides, guests, kmRequests, meetings]);
+  }, [archivedPackage, selectedYear, users, rides, guests, kmRequests, meetings, treasury, announcements]);
 
   const stats = activeReport.stats || {};
   const trends = activeReport.trends || { monthlyKmTrend: Array(12).fill(0), monthlyRidesTrend: Array(12).fill(0), monthlyGuestsTrend: Array(12).fill(0) };
