@@ -375,63 +375,6 @@ export const AppProvider = ({ children }) => {
     return () => { if (interval) clearInterval(interval); };
   }, [currentUser?.docId, currentUser?.id]);
 
-  // Otomatik oturumla panele GERÇEKTEN giren / aktif olan üye bildirimi (arka plan/hayalet sekme korumalı + 10 dk spam korumalı)
-  useEffect(() => {
-    if (!currentUser || !currentUser.id || users.length === 0) return;
-
-    let pendingTimer = null;
-
-    const scheduleOnlineNotify = () => {
-      if (pendingTimer) clearTimeout(pendingTimer);
-      if (typeof document === 'undefined' || document.visibilityState !== 'visible' || !document.hasFocus()) {
-        return;
-      }
-      // 2.5 sn gerçekten panelde aktif kaldığını doğrula (telefon açılırken arka planda uyanan hayalet sekmeleri %100 engeller)
-      pendingTimer = setTimeout(() => {
-        try {
-          if (document.visibilityState !== 'visible' || !document.hasFocus()) return;
-          if (!usersRef.current || usersRef.current.length === 0) return;
-          const now = Date.now();
-          const lastAt = Number(localStorage.getItem('trcc_last_online_notify_at') || '0');
-          if (now - lastAt < 10 * 60 * 1000) return;
-          localStorage.setItem('trcc_last_online_notify_at', String(now));
-          const nick = (currentUser.nick || 'Bir üye').toString().trim().toUpperCase();
-          broadcastNotification({
-            title: `🟢 ${nick}`,
-            body: 'Panelde çevrimiçi oldu.',
-            url: '/',
-            excludeUserId: currentUser.id,
-          });
-        } catch (_) {}
-      }, 2500);
-    };
-
-    const cancelPending = () => {
-      if (pendingTimer) {
-        clearTimeout(pendingTimer);
-        pendingTimer = null;
-      }
-    };
-
-    scheduleOnlineNotify();
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') {
-        scheduleOnlineNotify();
-      } else {
-        cancelPending();
-      }
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('focus', scheduleOnlineNotify);
-    window.addEventListener('blur', cancelPending);
-    return () => {
-      cancelPending();
-      document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('focus', scheduleOnlineNotify);
-      window.removeEventListener('blur', cancelPending);
-    };
-  }, [currentUser?.id, users.length]);
-
   // Geçerli kullanıcı senkronizasyonu - docId veya id ile eşleştir
   useEffect(() => {
     if (currentUser) {
@@ -464,16 +407,6 @@ export const AppProvider = ({ children }) => {
     await setDoc(doc(db, 'users', docId), cleanData(updated));
     setCurrentUser(updated);
     localStorage.setItem('trcc_currentUser', JSON.stringify(updated));
-
-    // Diğer tüm çevrimiçi/bildirim izni açık üyelere giriş bildirimi gönder
-    localStorage.setItem('trcc_last_online_notify_at', String(Date.now()));
-    const loginNick = (user.nick || 'Bir üye').toString().trim().toUpperCase();
-    broadcastNotification({
-      title: `🏍️ ${loginNick}`,
-      body: 'Panele giriş yaptı.',
-      url: '/',
-      excludeUserId: user.id
-    });
 
     return { success: true };
   };
@@ -539,14 +472,6 @@ export const AppProvider = ({ children }) => {
     const docId = (userObj.docId || userObj.id).toString();
     await addAdminLog('KULLANICI_DÜZENLE', `${userObj.nick} bilgileri güncellendi.`, 'users', docId, userObj);
     await setDoc(doc(db, 'users', docId), cleanData({ ...userObj, ...data }));
-    const actor = getActorNick();
-    const targetNick = (data?.nick || userObj.nick || 'Üye').toString().trim().toUpperCase();
-    broadcastNotification({
-      title: `✏️ Üye Güncellendi • ${actor}`,
-      body: `${actor}, ${targetNick} üyesinin bilgilerini güncelledi.`,
-      url: '/members',
-      excludeUserId: currentUser?.id
-    });
   };
 
   const deleteUser = async (userObj) => {
@@ -747,13 +672,6 @@ export const AppProvider = ({ children }) => {
     
     batch.delete(doc(db, 'rides', rideId.toString()));
     await batch.commit();
-    const actor = getActorNick();
-    broadcastNotification({
-      title: `🗑️ Sürüş Silindi • ${actor}`,
-      body: `${actor}, "${ride.title || 'Sürüş'}" (${ride.km} KM) kaydını kaldırdı.`,
-      url: '/rides',
-      excludeUserId: currentUser?.id
-    });
     toast.success('Sürüş tamamen silindi ve tüm KMler geri alındı.');
   };
 
@@ -1197,18 +1115,7 @@ export const AppProvider = ({ children }) => {
     });
   };
   const deleteAnnouncement = async (id) => {
-    const existing = announcements.find(a => String(a.id) === String(id));
     await deleteDoc(doc(db, 'announcements', id.toString()));
-    if (existing) {
-      const actor = getActorNick();
-      const isEv = existing.isEvent !== false && !existing.isMotm;
-      broadcastNotification({
-        title: `🗑️ ${isEv ? 'Etkinlik' : 'Duyuru'} Kaldırıldı • ${actor}`,
-        body: `${actor}, "${existing.title || 'Kayıt'}" duyurusunu kaldırdı.`,
-        url: '/announcements',
-        excludeUserId: currentUser?.id
-      });
-    }
   };
   const updateAnnouncement = async (id, data) => {
     // Katılım butonu tıklaması veya otomatik Ayın Üyesi onarımı hariç tüm düzenlemelerde düzenleyen bilgisini kaydet ve bildir
@@ -1316,13 +1223,6 @@ export const AppProvider = ({ children }) => {
     const docId = target?.docId || id.toString();
     await deleteDoc(doc(db, 'guests', docId));
     addAdminLog('MİSAFİR_SİLİNDİ', `${currentUser?.nick} misafir kaydını sildi`);
-    const actor = getActorNick();
-    broadcastNotification({
-      title: `🗑️ Kardeşlik Köprüsü Kaydı Silindi • ${actor}`,
-      body: `${actor}, ${target?.location || 'Kardeşlik Köprüsü'} kaydını sildi.`,
-      url: '/guests',
-      excludeUserId: currentUser?.id
-    });
   };
 
   // Yıllık Rapor Oluşturma & Yıl Sonu Devri
