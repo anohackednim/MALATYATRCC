@@ -429,7 +429,7 @@ export default function YearlyReport() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
         <div>
           <h1 className="page-title flex items-center gap-3">
-            <Award className="text-[#efbc4b]" size={32} /> YILLIK İSTATİSTİK VE DÖNEM RAPORU
+            <Award className="text-[#efbc4b] shrink-0" size={32} /> YILLIK İSTATİSTİK VE DÖNEM RAPORU
           </h1>
           <p className="page-sub">
             TRCC Malatya Kulübü operasyonel faaliyetlerinin yıllık yönetim ve performans özeti
@@ -521,49 +521,49 @@ export default function YearlyReport() {
       {/* ── KPI KARTLARI ── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="card p-4 border-[#efbc4b22] bg-[#0a0a0a]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#efbc4b15] text-[#efbc4b] flex items-center justify-center">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-lg bg-[#efbc4b15] text-[#efbc4b] flex items-center justify-center shrink-0">
               <MapPin size={20} />
             </div>
-            <div>
-              <div className="text-xl font-stencil text-white">{stats.totalRidesCount || 0}</div>
-              <div className="text-[10px] text-[#888] font-stencil">TOPLAM SÜRÜŞ</div>
+            <div className="min-w-0">
+              <div className="text-xl font-stencil text-white truncate">{stats.totalRidesCount || 0}</div>
+              <div className="text-[10px] text-[#888] font-stencil leading-tight">TOPLAM SÜRÜŞ</div>
             </div>
           </div>
         </div>
 
         <div className="card p-4 border-[#efbc4b22] bg-[#0a0a0a]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#efbc4b15] text-[#efbc4b] flex items-center justify-center">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-lg bg-[#efbc4b15] text-[#efbc4b] flex items-center justify-center shrink-0">
               <Users size={20} />
             </div>
-            <div>
-              <div className="text-xl font-stencil text-white">{stats.activeMembersCount || 0}</div>
-              <div className="text-[10px] text-[#888] font-stencil">AKTİF KULÜP ÜYESİ</div>
+            <div className="min-w-0">
+              <div className="text-xl font-stencil text-white truncate">{stats.activeMembersCount || 0}</div>
+              <div className="text-[10px] text-[#888] font-stencil leading-tight">AKTİF KULÜP ÜYESİ</div>
             </div>
           </div>
         </div>
 
         <div className="card p-4 border-[#efbc4b22] bg-[#0a0a0a]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#efbc4b15] text-[#efbc4b] flex items-center justify-center">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-lg bg-[#efbc4b15] text-[#efbc4b] flex items-center justify-center shrink-0">
               <HeartHandshake size={20} />
             </div>
-            <div>
-              <div className="text-xl font-stencil text-white">{stats.totalGuestsCount || 0}</div>
-              <div className="text-[10px] text-[#888] font-stencil">AĞIRLANAN MİSAFİR</div>
+            <div className="min-w-0">
+              <div className="text-xl font-stencil text-white truncate">{stats.totalGuestsCount || 0}</div>
+              <div className="text-[10px] text-[#888] font-stencil leading-tight">AĞIRLANAN MİSAFİR</div>
             </div>
           </div>
         </div>
 
         <div className="card p-4 border-[#efbc4b22] bg-[#0a0a0a]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#16a34a15] text-[#16a34a] flex items-center justify-center">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-lg bg-[#16a34a15] text-[#16a34a] flex items-center justify-center shrink-0">
               <TrendingUp size={20} />
             </div>
-            <div>
-              <div className="text-xl font-stencil text-[#16a34a]">% {attendanceSummary.attendanceRate || 100}</div>
-              <div className="text-[10px] text-[#888] font-stencil">KATILIM ORANI</div>
+            <div className="min-w-0">
+              <div className="text-xl font-stencil text-[#16a34a] truncate">% {attendanceSummary.attendanceRate || 100}</div>
+              <div className="text-[10px] text-[#888] font-stencil leading-tight">KATILIM ORANI</div>
             </div>
           </div>
         </div>
@@ -677,19 +677,19 @@ export default function YearlyReport() {
                       </div>
 
                       {/* Bilgiler */}
-                      <div className="mt-3 overflow-visible">
-                        <div className="font-sans font-extrabold text-white text-base tracking-wide leading-normal py-0.5 whitespace-nowrap overflow-visible">
+                      <div className="mt-3 min-w-0">
+                        <div className="font-sans font-extrabold text-white text-base tracking-wide leading-snug py-0.5 break-words">
                           {u.nick}
                         </div>
-                        <div className="text-[#cbd5e1] text-xs font-sans font-medium leading-normal py-0.5 whitespace-nowrap overflow-visible mt-0.5">
+                        <div className="text-[#cbd5e1] text-xs font-sans font-medium leading-snug py-0.5 break-words mt-0.5">
                           {u.name}
                         </div>
-                        <div className="text-[#efbc4b] text-[11px] font-sans font-bold uppercase leading-normal py-0.5 whitespace-nowrap overflow-visible mt-1">
+                        <div className="text-[#efbc4b] text-[11px] font-sans font-bold uppercase leading-snug py-0.5 break-words mt-1">
                           {u.role}
                         </div>
 
-                        <div className="mt-3 pt-2 border-t border-[#1a1a1a] font-mono text-[#efbc4b] text-base font-extrabold flex items-center justify-center gap-1 group-hover:text-white transition-colors whitespace-nowrap overflow-visible">
-                          {u.km?.toLocaleString('tr-TR')}&nbsp;KM <ChevronRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity pdf-hide" />
+                        <div className="mt-3 pt-2 border-t border-[#1a1a1a] font-mono text-[#efbc4b] text-base font-extrabold flex items-center justify-center gap-1 group-hover:text-white transition-colors whitespace-nowrap">
+                          {u.km?.toLocaleString('tr-TR')}&nbsp;KM <ChevronRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity pdf-hide shrink-0" />
                         </div>
                       </div>
                     </div>
@@ -718,9 +718,9 @@ export default function YearlyReport() {
                         <span className="text-lg text-[#efbc4b] font-stencil">{u.nick?.charAt(0)}</span>
                       )}
                     </div>
-                    <div className="flex-1 min-w-0 overflow-visible">
-                      <div className="text-white font-sans font-bold text-xs leading-normal py-0.5 whitespace-nowrap overflow-visible">{u.nick}</div>
-                      <div className="text-[#cbd5e1] text-[10px] font-sans leading-normal py-0.5 whitespace-nowrap overflow-visible">{u.role}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-white font-sans font-bold text-xs leading-snug py-0.5 truncate">{u.nick}</div>
+                      <div className="text-[#cbd5e1] text-[10px] font-sans leading-snug py-0.5 truncate">{u.role}</div>
                       <div className="bg-[#efbc4b18] text-[#efbc4b] border border-[#efbc4b44] text-[10px] font-mono font-bold inline-block mt-1 px-2 py-0.5 rounded-full whitespace-nowrap">
                         {u.count} Katılım
                       </div>
@@ -736,9 +736,9 @@ export default function YearlyReport() {
       </div>
 
         {/* Sayfa 1 Alt Bilgisi */}
-        <div className="p-3 bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl flex items-center justify-between text-[11px] text-[#777] font-stencil uppercase tracking-wider">
-          <span>TRCC MALATYA MOTOSİKLET KULÜBÜ • RESMİ YÖNETİM RAPORU</span>
-          <span className="text-[#efbc4b] font-bold">SAYFA 1 / 4</span>
+        <div className="p-3 bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl flex items-center justify-between gap-2 text-[11px] text-[#777] font-stencil uppercase tracking-wider">
+          <span className="min-w-0 truncate">TRCC MALATYA MOTOSİKLET KULÜBÜ • RESMİ YÖNETİM RAPORU</span>
+          <span className="text-[#efbc4b] font-bold shrink-0 whitespace-nowrap">SAYFA 1 / 4</span>
         </div>
       </div>
 
@@ -1064,9 +1064,9 @@ export default function YearlyReport() {
 
                         {/* İsim & Rol */}
                         <div className="min-w-0">
-                          <div className="font-sans font-bold text-white text-sm truncate flex items-center gap-1.5">
-                            <span>{m.nick}</span>
-                            {m.role === 'Başkan' && <span className="text-[10px] text-[#efbc4b] font-sans font-semibold border border-[#efbc4b44] px-1.5 rounded">Başkan</span>}
+                          <div className="font-sans font-bold text-white text-sm flex items-center gap-1.5 min-w-0">
+                            <span className="truncate">{m.nick}</span>
+                            {m.role === 'Başkan' && <span className="text-[10px] text-[#efbc4b] font-sans font-semibold border border-[#efbc4b44] px-1.5 rounded shrink-0">Başkan</span>}
                           </div>
                           <div className="text-xs text-[#cbd5e1] font-sans font-medium truncate mt-0.5">{m.name || m.role}</div>
                         </div>
@@ -1084,30 +1084,30 @@ export default function YearlyReport() {
                     </div>
 
                     {/* Alt İstatistik Grid */}
-                    <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                      <div className="p-2 bg-[#0e0e0e] border border-[#222] rounded-lg">
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2 text-center text-xs">
+                      <div className="p-1.5 sm:p-2 bg-[#0e0e0e] border border-[#222] rounded-lg min-w-0">
                         <div className={`font-mono text-xs font-bold ${
                           m.attendanceRate >= 80 ? 'text-[#22c55e]' : m.attendanceRate >= 50 ? 'text-[#efbc4b]' : 'text-[#ef4444]'
                         }`}>
                           %{m.attendanceRate}
                         </div>
-                        <div className="text-[10px] text-[#888] font-sans mt-0.5 whitespace-nowrap">
+                        <div className="text-[9px] sm:text-[10px] text-[#888] font-sans mt-0.5 leading-tight break-words">
                           {m.meetingsAttended}/{m.totalMeetingsCount || 0} Toplantı
                         </div>
                       </div>
 
-                      <div className="p-2 bg-[#0e0e0e] border border-[#222] rounded-lg">
+                      <div className="p-1.5 sm:p-2 bg-[#0e0e0e] border border-[#222] rounded-lg min-w-0">
                         <div className="font-mono text-xs font-bold text-white">
                           {m.ridesCount || 0}
                         </div>
-                        <div className="text-[10px] text-[#888] font-sans font-semibold mt-0.5">SÜRÜŞ</div>
+                        <div className="text-[9px] sm:text-[10px] text-[#888] font-sans font-semibold mt-0.5">SÜRÜŞ</div>
                       </div>
 
-                      <div className="p-2 bg-[#0e0e0e] border border-[#222] rounded-lg">
-                        <div className="font-mono text-xs font-bold text-[#22c55e] whitespace-nowrap">
+                      <div className="p-1.5 sm:p-2 bg-[#0e0e0e] border border-[#222] rounded-lg min-w-0">
+                        <div className="font-mono text-xs font-bold text-[#22c55e] truncate">
                           {(m.estimatedFuelCost || 0).toLocaleString('tr-TR')}&nbsp;₺
                         </div>
-                        <div className="text-[10px] text-[#888] font-mono mt-0.5 whitespace-nowrap">
+                        <div className="text-[9px] sm:text-[10px] text-[#888] font-mono mt-0.5 leading-tight break-words">
                           {(m.estimatedLitres || 0).toLocaleString('tr-TR')}&nbsp;L Yakıt
                         </div>
                       </div>
@@ -1125,9 +1125,9 @@ export default function YearlyReport() {
       </div>
 
         {/* Sayfa 2 Alt Bilgisi */}
-        <div className="p-3 bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl flex items-center justify-between text-[11px] text-[#777] font-stencil uppercase tracking-wider">
-          <span>TRCC MALATYA MOTOSİKLET KULÜBÜ • ÜYE PERFORMANS KÜTÜĞÜ</span>
-          <span className="text-[#efbc4b] font-bold">SAYFA 2 / 4</span>
+        <div className="p-3 bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl flex items-center justify-between gap-2 text-[11px] text-[#777] font-stencil uppercase tracking-wider">
+          <span className="min-w-0 truncate">TRCC MALATYA MOTOSİKLET KULÜBÜ • ÜYE PERFORMANS KÜTÜĞÜ</span>
+          <span className="text-[#efbc4b] font-bold shrink-0 whitespace-nowrap">SAYFA 2 / 4</span>
         </div>
       </div>
 
@@ -1342,9 +1342,9 @@ export default function YearlyReport() {
         </div>
 
         {/* Sayfa 3 Alt Bilgisi */}
-        <div className="p-3 bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl flex items-center justify-between text-[11px] text-[#777] font-stencil uppercase tracking-wider">
-          <span>TRCC MALATYA MOTOSİKLET KULÜBÜ • RESMİ SÜRÜŞ VE FAALİYET KÜTÜĞÜ</span>
-          <span className="text-[#efbc4b] font-bold">SAYFA 3 / 4</span>
+        <div className="p-3 bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl flex items-center justify-between gap-2 text-[11px] text-[#777] font-stencil uppercase tracking-wider">
+          <span className="min-w-0 truncate">TRCC MALATYA MOTOSİKLET KULÜBÜ • RESMİ SÜRÜŞ VE FAALİYET KÜTÜĞÜ</span>
+          <span className="text-[#efbc4b] font-bold shrink-0 whitespace-nowrap">SAYFA 3 / 4</span>
         </div>
       </div>
 
@@ -1459,12 +1459,12 @@ export default function YearlyReport() {
             </span>
           </div>
           <div className="card-body space-y-5 p-5">
-            <div className="p-4 bg-[#080808] border border-[#1a1a1a] rounded-xl flex items-center justify-between">
+            <div className="p-4 bg-[#080808] border border-[#1a1a1a] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="text-2xl font-stencil text-[#efbc4b]">{attendanceSummary.totalMeetingsCount || 0} TOPLANTI</div>
                 <div className="text-[#777] text-xs font-stencil mt-0.5">Dönem Boyunca Düzenlenen Kulüp Toplantısı</div>
               </div>
-              <div className="text-right border-l border-[#222] pl-4">
+              <div className="sm:text-right border-t sm:border-t-0 sm:border-l border-[#222] pt-3 sm:pt-0 sm:pl-4 shrink-0">
                 <div className="text-xl font-stencil text-white">{attendanceSummary.averageAttendancePerMeeting || 0} Üye</div>
                 <div className="text-[#666] text-[10px] font-stencil">Toplantı Başı Ortalama Katılım</div>
               </div>
@@ -1557,11 +1557,11 @@ export default function YearlyReport() {
                   </div>
 
                   {/* Nick & İsim */}
-                  <div className="w-full min-w-0 overflow-visible py-0.5">
-                    <div className="font-sans font-extrabold text-white text-sm leading-normal py-0.5 group-hover:text-[#efbc4b] transition-colors whitespace-nowrap overflow-visible">
+                  <div className="w-full min-w-0 py-0.5">
+                    <div className="font-sans font-extrabold text-white text-sm leading-snug py-0.5 group-hover:text-[#efbc4b] transition-colors break-words">
                       {m.nick}
                     </div>
-                    <div className="text-xs text-[#cbd5e1] font-sans font-medium leading-normal py-0.5 whitespace-nowrap overflow-visible mt-0.5">
+                    <div className="text-xs text-[#cbd5e1] font-sans font-medium leading-snug py-0.5 break-words mt-0.5">
                       {m.name || ''}
                     </div>
                   </div>
@@ -1579,24 +1579,24 @@ export default function YearlyReport() {
         </div>
 
         {/* Sayfa 4 Alt Bilgisi */}
-        <div className="p-3 bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl flex items-center justify-between text-[11px] text-[#777] font-stencil uppercase tracking-wider">
-          <span>TRCC MALATYA MOTOSİKLET KULÜBÜ • FİNANSAL & OPERASYONEL ÖZET</span>
-          <span className="text-[#efbc4b] font-bold">SAYFA 4 / 4</span>
+        <div className="p-3 bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl flex items-center justify-between gap-2 text-[11px] text-[#777] font-stencil uppercase tracking-wider">
+          <span className="min-w-0 truncate">TRCC MALATYA MOTOSİKLET KULÜBÜ • FİNANSAL & OPERASYONEL ÖZET</span>
+          <span className="text-[#efbc4b] font-bold shrink-0 whitespace-nowrap">SAYFA 4 / 4</span>
         </div>
       </div>
 
       {/* ── 🚀 BAŞKANA ÖZEL DEVİR SİHİRBAZI MODALI ── */}
       {showWizardModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setShowWizardModal(false)}>
-          <div className="relative w-full max-w-xl bg-[#0d0d0d] border border-[#efbc4b55] rounded-2xl overflow-hidden shadow-[0_0_60px_rgba(0,0,0,0.9)] fade-in" onClick={e => e.stopPropagation()}>
-            <div className="px-6 py-4 border-b border-[#1a1a1a] bg-[#111] flex items-center justify-between">
-              <div className="font-stencil text-[#efbc4b] text-xl flex items-center gap-2">
-                <RefreshCw size={22} /> {selectedYear} YIL SONU DEVİR SİHİRBAZI
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto" onClick={() => setShowWizardModal(false)}>
+          <div className="relative w-full max-w-xl max-h-[90vh] flex flex-col bg-[#0d0d0d] border border-[#efbc4b55] rounded-2xl overflow-hidden shadow-[0_0_60px_rgba(0,0,0,0.9)] fade-in" onClick={e => e.stopPropagation()}>
+            <div className="px-4 sm:px-6 py-4 border-b border-[#1a1a1a] bg-[#111] flex items-center justify-between gap-3 shrink-0">
+              <div className="font-stencil text-[#efbc4b] text-lg sm:text-xl flex items-center gap-2 min-w-0">
+                <RefreshCw size={20} className="shrink-0" /> <span className="break-words">{selectedYear} YIL SONU DEVİR SİHİRBAZI</span>
               </div>
-              <button onClick={() => setShowWizardModal(false)} className="text-[#555] hover:text-white">✕</button>
+              <button onClick={() => setShowWizardModal(false)} className="text-[#555] hover:text-white p-1 shrink-0">✕</button>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="p-4 sm:p-6 space-y-5 overflow-y-auto flex-1 min-h-0">
               <div className="p-4 bg-[#efbc4b11] border border-[#efbc4b33] rounded-xl space-y-2 text-xs text-[#ccc]">
                 <div className="font-stencil text-[#efbc4b] text-sm flex items-center gap-2">
                   <Lock size={15} /> DEVİR İŞLEMİ NASIL ÇALIŞIR?
@@ -1619,12 +1619,12 @@ export default function YearlyReport() {
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-3 border-t border-[#1a1a1a]">
-                <button onClick={() => setShowWizardModal(false)} className="btn-outline">Vazgeç</button>
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-3 border-t border-[#1a1a1a]">
+                <button onClick={() => setShowWizardModal(false)} className="btn-outline w-full sm:w-auto">Vazgeç</button>
                 <button
                   disabled={rollingOver || confirmPassword.toLowerCase() !== 'devir'}
                   onClick={handleRunRollover}
-                  className="btn-gold flex items-center gap-2 shadow-[0_0_15px_rgba(239,188,75,0.3)]"
+                  className="btn-gold flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(239,188,75,0.3)] w-full sm:w-auto text-center"
                 >
                   {rollingOver ? 'Devrediliyor...' : `🚀 ${selectedYear} Yılını Arşivle ve Yeni Dönemi Başlat`}
                 </button>
@@ -1652,11 +1652,11 @@ export default function YearlyReport() {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md fade-in" onClick={() => setSelectedMonthModal(null)}>
             <div className="relative w-full max-w-2xl bg-[#0d0d0d] border border-[#efbc4b55] rounded-2xl overflow-hidden shadow-[0_0_60px_rgba(0,0,0,0.9)] max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
               {/* Header */}
-              <div className="px-6 py-4 border-b border-[#1a1a1a] bg-[#111] flex items-center justify-between flex-shrink-0">
-                <div className="font-stencil text-[#efbc4b] text-lg flex items-center gap-2">
-                  <Calendar size={20} /> {monthName.toUpperCase()} {selectedYear} SÜRÜŞ VE FAALİYET DETAYLARI
+              <div className="px-4 sm:px-6 py-4 border-b border-[#1a1a1a] bg-[#111] flex items-center justify-between gap-3 flex-shrink-0">
+                <div className="font-stencil text-[#efbc4b] text-base sm:text-lg flex items-center gap-2 min-w-0">
+                  <Calendar size={20} className="shrink-0" /> <span className="break-words">{monthName.toUpperCase()} {selectedYear} SÜRÜŞ VE FAALİYET DETAYLARI</span>
                 </div>
-                <button onClick={() => setSelectedMonthModal(null)} className="text-[#555] hover:text-white p-1 rounded-lg">
+                <button onClick={() => setSelectedMonthModal(null)} className="text-[#555] hover:text-white p-1 rounded-lg shrink-0">
                   <X size={20} />
                 </button>
               </div>
@@ -1685,16 +1685,16 @@ export default function YearlyReport() {
 
                 {/* Sürüş Kayıtları Listesi */}
                 <div className="space-y-3">
-                  <div className="font-stencil text-white text-sm flex items-center justify-between border-b border-[#1a1a1a] pb-2">
+                  <div className="font-stencil text-white text-sm flex flex-wrap items-center justify-between gap-2 border-b border-[#1a1a1a] pb-2">
                     <span className="flex items-center gap-2 text-[#efbc4b]">
-                      <MapPin size={16} /> AY İÇİNDEKİ SÜRÜŞ KAYITLARI ({monthRidesList.length})
+                      <MapPin size={16} className="shrink-0" /> AY İÇİNDEKİ SÜRÜŞ KAYITLARI ({monthRidesList.length})
                     </span>
                     <button
                       onClick={() => {
                         setSelectedMonthModal(null);
                         navigate('/rides');
                       }}
-                      className="text-xs text-[#efbc4b] hover:underline flex items-center gap-1 font-stencil"
+                      className="text-xs text-[#efbc4b] hover:underline flex items-center gap-1 font-stencil shrink-0"
                     >
                       Sürüşler Sayfasına Git <ExternalLink size={12} />
                     </button>
@@ -1707,9 +1707,9 @@ export default function YearlyReport() {
                   ) : (
                     monthRidesList.map(r => (
                       <div key={r.id || r.docId} className="p-4 bg-[#070707] border border-[#1f1f1f] hover:border-[#efbc4b44] rounded-xl transition-all space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-stencil text-white text-base">{r.name || r.title || r.route || 'Kulüp Sürüşü'}</span>
-                          <span className="badge-gold font-mono text-xs">{r.km || 0} KM</span>
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-stencil text-white text-base break-words min-w-0 flex-1">{r.name || r.title || r.route || 'Kulüp Sürüşü'}</span>
+                          <span className="badge-gold font-mono text-xs shrink-0 whitespace-nowrap">{r.km || 0} KM</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-3 text-xs text-[#777]">
                           <span>📅 Tarih: {r.date}</span>
@@ -1777,17 +1777,17 @@ export default function YearlyReport() {
               </div>
 
               {/* Footer */}
-              <div className="px-6 py-3 border-t border-[#1a1a1a] bg-[#111] flex justify-between items-center flex-shrink-0">
+              <div className="px-4 sm:px-6 py-3 border-t border-[#1a1a1a] bg-[#111] flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 flex-shrink-0">
                 <button
                   onClick={() => {
                     setSelectedMonthModal(null);
                     navigate('/rides');
                   }}
-                  className="btn-gold text-xs flex items-center gap-2"
+                  className="btn-gold text-xs flex items-center justify-center gap-2 w-full sm:w-auto"
                 >
-                  🏎️ Sürüşler Sayfasında Tümünü İncele <ChevronRight size={14} />
+                  🏎️ Sürüşler Sayfasında Tümünü İncele <ChevronRight size={14} className="shrink-0" />
                 </button>
-                <button onClick={() => setSelectedMonthModal(null)} className="btn-outline text-xs">
+                <button onClick={() => setSelectedMonthModal(null)} className="btn-outline text-xs w-full sm:w-auto">
                   Kapat
                 </button>
               </div>
@@ -1973,20 +1973,20 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
     <div className="modal-overlay" onClick={onClose} style={{ zIndex: 9999 }}>
       <div className="modal max-w-lg w-full bg-[#0d0d0d] border-2 border-[#efbc4b44] shadow-[0_0_60px_rgba(239,188,75,0.25)] text-white" onClick={e => e.stopPropagation()}>
         {/* Header */}
-        <div className="modal-header border-b border-[#1f1f1f] bg-[#111] p-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
+        <div className="modal-header border-b border-[#1f1f1f] bg-[#111] p-4 flex justify-between items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-11 h-11 rounded-full border-2 border-[#efbc4b] bg-[#222] flex items-center justify-center font-stencil text-[#efbc4b] text-lg overflow-hidden flex-shrink-0">
               {user.avatar ? <img src={user.avatar} className="w-full h-full object-cover" alt={user.nick} /> : user.nick?.charAt(0)}
             </div>
-            <div>
-              <div className="font-stencil text-lg text-white flex items-center gap-2">
-                <span>{user.nick}</span>
-                {user.name && <span className="text-[#888] text-xs font-normal">({user.name})</span>}
+            <div className="min-w-0 flex-1">
+              <div className="font-stencil text-lg text-white flex flex-wrap items-center gap-x-2">
+                <span className="truncate">{user.nick}</span>
+                {user.name && <span className="text-[#888] text-xs font-normal truncate">({user.name})</span>}
               </div>
-              <div className="text-[10px] text-[#efbc4b] font-stencil uppercase">{user.role || 'Kulüp Üyesi'} • SÜRÜŞ GEÇMİŞİ VE KATILIM DÖKÜMÜ</div>
+              <div className="text-[10px] text-[#efbc4b] font-stencil uppercase break-words">{user.role || 'Kulüp Üyesi'} • SÜRÜŞ GEÇMİŞİ VE KATILIM DÖKÜMÜ</div>
             </div>
           </div>
-          <button onClick={onClose} className="text-[#555] hover:text-white p-2 rounded-lg bg-[#1a1a1a] transition-colors">
+          <button onClick={onClose} className="text-[#555] hover:text-white p-2 rounded-lg bg-[#1a1a1a] transition-colors shrink-0">
             <X size={18} />
           </button>
         </div>
@@ -2012,17 +2012,17 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
                 <MapPin size={14} /> KULÜP TOPLU SÜRÜŞLERİ ({userRides.length})
               </div>
               {userRides.map((ride, idx) => (
-                <div key={ride.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between hover:border-[#efbc4b44] transition-all">
-                  <div>
-                    <div className="font-stencil text-white text-sm flex items-center gap-1.5">
-                      <span className="text-[#efbc4b]">📍</span> {ride.title}
+                <div key={ride.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between gap-3 hover:border-[#efbc4b44] transition-all">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-stencil text-white text-sm flex items-start gap-1.5">
+                      <span className="text-[#efbc4b] shrink-0">📍</span> <span className="break-words">{ride.title}</span>
                     </div>
-                    <div className="text-[11px] text-[#777] mt-0.5 flex items-center gap-3">
+                    <div className="text-[11px] text-[#777] mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                       <span>📅 {ride.date || 'Tarih yok'}</span>
-                      {ride.route && <span>🛣️ {ride.route}</span>}
+                      {ride.route && <span className="break-words">🛣️ {ride.route}</span>}
                     </div>
                   </div>
-                  <div className="font-stencil text-sm text-[#efbc4b] bg-[#efbc4b15] px-3 py-1 rounded-lg border border-[#efbc4b33]">
+                  <div className="font-stencil text-sm text-[#efbc4b] bg-[#efbc4b15] px-3 py-1 rounded-lg border border-[#efbc4b33] shrink-0 whitespace-nowrap">
                     +{ride.km} KM
                   </div>
                 </div>
@@ -2037,12 +2037,12 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
                 <CheckCircle2 size={14} /> BİREYSEL KM İŞLEMLERİ ({userKmRequests.length})
               </div>
               {userKmRequests.map((req, idx) => (
-                <div key={req.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between">
-                  <div>
-                    <div className="text-white text-xs font-semibold">{req.description || req.desc || 'Bireysel Sürüş KM'}</div>
+                <div key={req.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-white text-xs font-semibold break-words">{req.description || req.desc || 'Bireysel Sürüş KM'}</div>
                     <div className="text-[10px] text-[#666] mt-0.5">{req.date}</div>
                   </div>
-                  <div className="font-stencil text-xs text-[#16a34a] bg-[#16a34a15] px-2.5 py-1 rounded-lg border border-[#16a34a33]">
+                  <div className="font-stencil text-xs text-[#16a34a] bg-[#16a34a15] px-2.5 py-1 rounded-lg border border-[#16a34a33] shrink-0 whitespace-nowrap">
                     +{req.km} KM
                   </div>
                 </div>
@@ -2057,12 +2057,12 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
                 <Calendar size={14} /> DİĞER KAYITLI SÜRÜŞ GEÇMİŞİ ({legacyHistory.length})
               </div>
               {legacyHistory.map((rec, idx) => (
-                <div key={rec.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between">
-                  <div>
-                    <div className="text-white text-xs font-semibold">{rec.title}</div>
+                <div key={rec.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-white text-xs font-semibold break-words">{rec.title}</div>
                     {rec.date && <div className="text-[10px] text-[#666] mt-0.5">{rec.date}</div>}
                   </div>
-                  <div className={`font-stencil text-xs px-2.5 py-1 rounded-lg border ${rec.km >= 0 ? 'text-[#efbc4b] bg-[#efbc4b15] border-[#efbc4b33]' : 'text-[#e40615] bg-[#e4061515] border-[#e4061533]'}`}>
+                  <div className={`font-stencil text-xs px-2.5 py-1 rounded-lg border shrink-0 whitespace-nowrap ${rec.km >= 0 ? 'text-[#efbc4b] bg-[#efbc4b15] border-[#efbc4b33]' : 'text-[#e40615] bg-[#e4061515] border-[#e4061533]'}`}>
                     {rec.km >= 0 ? '+' : ''}{rec.km} KM
                   </div>
                 </div>

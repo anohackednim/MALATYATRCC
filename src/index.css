@@ -43,7 +43,7 @@
     box-shadow: 0 1px 0 0 rgba(239, 188, 75, 0.16) inset, 0 14px 36px -8px rgba(0, 0, 0, 0.95);
   }
   .card-header {
-    @apply px-6 py-4 border-b border-[#1c1c1c] flex items-center justify-between;
+    @apply px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#1c1c1c] flex flex-wrap items-center justify-between gap-2;
     background: linear-gradient(90deg, #161616 0%, #0e0e0e 100%);
   }
   .card-body { @apply p-6; }
@@ -121,7 +121,7 @@
     @apply card px-5 py-4 flex items-center gap-4 relative overflow-hidden;
   }
   .stat-icon {
-    @apply w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0;
+    @apply w-9 h-9 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center flex-shrink-0;
   }
 
   /* ── Tablo ── */

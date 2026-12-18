@@ -44,16 +44,17 @@ export default function EditUserModal({ user, onClose, customUpdateFn }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 600 }}>
-        <div className="page-header mb-4">
-          <div>
-            <div className="font-stencil text-white text-lg">{user.nick} — DÜZENLE</div>
+        <div className="modal-header !px-4 sm:!px-6 !py-4 gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="font-stencil text-white text-lg truncate">{user.nick} — DÜZENLE</div>
             <p className="page-sub">Üye bilgilerini güncelliyorsunuz</p>
           </div>
-          <button onClick={onClose} className="btn-outline p-2"><X size={18} /></button>
+          <button type="button" onClick={onClose} className="btn-outline !p-2 shrink-0"><X size={18} /></button>
         </div>
-        <form onSubmit={handleSubmit} className="flex flex-col space-y-4 max-h-[70vh] overflow-y-auto pr-2">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="form-group col-span-2">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="modal-body !p-4 sm:!p-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="form-group sm:col-span-2">
                 <label className="form-label">AD SOYAD</label>
                 <input className="input" value={form.name} onChange={e => set('name', e.target.value)} required />
               </div>
@@ -81,7 +82,7 @@ export default function EditUserModal({ user, onClose, customUpdateFn }) {
                 <label className="form-label text-[#e40615]">ACİL KİŞİ (TEL)</label>
                 <input className="input" value={form.emergencyPhone || ''} onChange={e => set('emergencyPhone', e.target.value)} placeholder="05xx..." />
               </div>
-              <div className="form-group col-span-2">
+              <div className="form-group sm:col-span-2">
                 <label className="form-label mb-2">SİSTEM YETKİLERİ (Çoklu Seçilebilir)</label>
                 <div className="flex flex-wrap gap-2 p-3 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg">
                   {Object.keys(ROLES).map(r => {
@@ -100,34 +101,34 @@ export default function EditUserModal({ user, onClose, customUpdateFn }) {
                   })}
                 </div>
               </div>
-              <div className="form-group col-span-2">
+              <div className="form-group sm:col-span-2">
                 <label className="form-label">EK GÖREVLER (İsteğe Bağlı)</label>
                 <input className="input" value={form.extraDuties} onChange={e => set('extraDuties', e.target.value)} placeholder="Örn: Sosyal Medya, Kulüp Evi Sorumlusu..." />
               </div>
-              <div className="form-group col-span-1">
+              <div className="form-group sm:col-span-2">
                 <label className="form-label text-[#efbc4b]">ŞİFRE (YETKİLİ)</label>
                 <input className="input" value={form.password} onChange={e => set('password', e.target.value)} placeholder="Şifre" />
               </div>
-              <div className="form-group col-span-2 md:col-span-1">
+              <div className="form-group">
                 <label className="form-label">HANGAROUND TARİHİ</label>
                 <input className="input" type="date" value={form.hangaroundDate} onChange={e => set('hangaroundDate', e.target.value)} />
               </div>
-              <div className="form-group col-span-2 md:col-span-1">
+              <div className="form-group">
                 <label className="form-label">PROSPECT TARİHİ</label>
                 <input className="input" type="date" value={form.prospectDate} onChange={e => set('prospectDate', e.target.value)} />
               </div>
-              <div className="form-group col-span-2 md:col-span-1">
+              <div className="form-group">
                 <label className="form-label text-[#efbc4b]">YELEK (YTR) TARİHİ</label>
                 <input className="input" type="date" value={form.vestDate} onChange={e => set('vestDate', e.target.value)} />
               </div>
-              <div className="form-group col-span-2 md:col-span-1">
+              <div className="form-group">
                 <label className="form-label">SİSTEM KAYIT TARİHİ</label>
                 <input className="input" type="date" value={form.joinDate} onChange={e => set('joinDate', e.target.value)} />
               </div>
             </div>
             <div className="gold-divider" />
             <div className="font-stencil text-[#444] text-xs mb-1">MOTOSİKLET</div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="form-group">
                 <label className="form-label">MARKA</label>
                 <input className="input" value={form.bike?.brand || ''} onChange={e => setBike('brand', e.target.value)} />
@@ -141,7 +142,8 @@ export default function EditUserModal({ user, onClose, customUpdateFn }) {
                 <input className="input" value={form.bike?.plate || ''} onChange={e => setBike('plate', e.target.value)} />
               </div>
             </div>
-          <div className="flex justify-end gap-3 pt-4 pb-2">
+          </div>
+          <div className="modal-footer !px-4 sm:!px-6">
             <button type="button" onClick={onClose} className="btn-outline">İptal</button>
             <button type="submit" className="btn-gold"><Check size={14} /> Kaydet</button>
           </div>

@@ -600,7 +600,7 @@ export default function Layout() {
             onClick={() => setShowMotm(false)}
           >
             <div
-              className="relative w-full max-w-sm bg-[#0d0d0d] rounded-3xl overflow-hidden border-2 border-[#efbc4b] shadow-[0_0_80px_rgba(239,188,75,0.4)] fade-in"
+              className="relative w-full max-w-sm max-h-[90vh] overflow-y-auto bg-[#0d0d0d] rounded-3xl border-2 border-[#efbc4b] shadow-[0_0_80px_rgba(239,188,75,0.4)] fade-in"
               onClick={e => e.stopPropagation()}
             >
               {/* Altın parlayıcı arka plan */}

@@ -386,11 +386,11 @@ export default function Dashboard() {
           <div className="card border-2 border-[#efbc4b] shadow-[0_0_30px_rgba(239,188,75,0.25)] relative overflow-hidden bg-gradient-to-r from-[#efbc4b18] via-[#0a0a0a] to-[#0a0a0a] fade-in">
             <div className="absolute top-0 right-0 w-36 h-36 bg-[#efbc4b15] rounded-full blur-3xl pointer-events-none" />
             <div className="p-5 sm:p-6 relative z-10">
-              <div className="flex items-center justify-between mb-4 border-b border-[#efbc4b33] pb-3">
-                <div className="flex items-center gap-2 text-[#efbc4b] font-stencil text-base sm:text-lg tracking-wider">
-                  <Crown className="text-[#efbc4b]" size={22} /> 🏆 BU AYIN ÜYESİ ({currentMonthStr})
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-[#efbc4b33] pb-3">
+                <div className="flex items-center gap-2 text-[#efbc4b] font-stencil text-base sm:text-lg tracking-wider min-w-0">
+                  <Crown className="text-[#efbc4b] shrink-0" size={22} /> <span className="break-words">🏆 BU AYIN ÜYESİ ({currentMonthStr})</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <span className="badge-gold text-xs font-stencil px-3 py-1">TEBRİKLER</span>
                   {isPresident && (
                     <button
@@ -515,21 +515,21 @@ export default function Dashboard() {
             <div className="min-w-0 flex-1">
               <div className="text-[#555] text-[10px] md:text-xs font-stencil">MALİ DURUM</div>
               {myDebt === 0 && myRec === 0 ? (
-                <div className="text-sm md:text-base font-stencil mt-0.5 text-white truncate opacity-90">HESAP TEMİZ</div>
+                <div className="text-xs sm:text-sm md:text-base font-stencil mt-0.5 text-white truncate opacity-90">HESAP TEMİZ</div>
               ) : myDebt > 0 && myRec > 0 ? (
                 <div className="flex flex-col mt-0.5 min-w-0 leading-tight">
                   <div className="text-[11px] md:text-xs font-stencil text-[#e40615] truncate">B: {myDebt.toLocaleString('tr-TR')} ₺</div>
                   <div className="text-[11px] md:text-xs font-stencil text-[#16a34a] truncate">A: {myRec.toLocaleString('tr-TR')} ₺</div>
                 </div>
               ) : myDebt > 0 ? (
-                <div className="flex items-baseline gap-1.5 mt-0.5 truncate">
-                  <span className="text-base md:text-lg font-stencil text-[#e40615] truncate">-{myDebt.toLocaleString('tr-TR')} ₺</span>
-                  <span className="text-[10px] text-[#e40615] opacity-80 font-stencil tracking-wider">BORÇ</span>
+                <div className="flex flex-wrap items-baseline gap-x-1.5 mt-0.5 min-w-0">
+                  <span className="text-sm sm:text-base md:text-lg font-stencil text-[#e40615] truncate">-{myDebt.toLocaleString('tr-TR')} ₺</span>
+                  <span className="text-[10px] text-[#e40615] opacity-80 font-stencil tracking-wider shrink-0">BORÇ</span>
                 </div>
               ) : (
-                <div className="flex items-baseline gap-1.5 mt-0.5 truncate">
-                  <span className="text-base md:text-lg font-stencil text-[#16a34a] truncate">+{myRec.toLocaleString('tr-TR')} ₺</span>
-                  <span className="text-[10px] text-[#16a34a] opacity-80 font-stencil tracking-wider">ALACAK</span>
+                <div className="flex flex-wrap items-baseline gap-x-1.5 mt-0.5 min-w-0">
+                  <span className="text-sm sm:text-base md:text-lg font-stencil text-[#16a34a] truncate">+{myRec.toLocaleString('tr-TR')} ₺</span>
+                  <span className="text-[10px] text-[#16a34a] opacity-80 font-stencil tracking-wider shrink-0">ALACAK</span>
                 </div>
               )}
             </div>
@@ -606,14 +606,14 @@ export default function Dashboard() {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className={`font-stencil text-sm flex items-center gap-1.5 ${isMe ? 'text-[#efbc4b]' : 'text-white'}`}>
-                          {user.nick} 
-                          {i === 0 && <Crown size={14} className="text-[#efbc4b] -mt-0.5 drop-shadow-[0_0_5px_rgba(239,188,75,0.5)]" />}
-                          {isMe && <span className="text-[10px] text-[#efbc4b66]">(SEN)</span>}
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className={`font-stencil text-sm flex items-center gap-1.5 min-w-0 ${isMe ? 'text-[#efbc4b]' : 'text-white'}`}>
+                          <span className="truncate">{user.nick}</span>
+                          {i === 0 && <Crown size={14} className="text-[#efbc4b] -mt-0.5 shrink-0 drop-shadow-[0_0_5px_rgba(239,188,75,0.5)]" />}
+                          {isMe && <span className="text-[10px] text-[#efbc4b66] shrink-0">(SEN)</span>}
                         </span>
-                        <span className="text-[#efbc4b] text-xs font-stencil flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                          {(user.totalKm || 0).toLocaleString('tr-TR')} km <ChevronRight size={12} className="opacity-40 group-hover:opacity-100" />
+                        <span className="text-[#efbc4b] text-xs font-stencil flex items-center gap-1 shrink-0 whitespace-nowrap group-hover:translate-x-0.5 transition-transform">
+                          {(user.totalKm || 0).toLocaleString('tr-TR')} km <ChevronRight size={12} className="opacity-40 group-hover:opacity-100 shrink-0" />
                         </span>
                       </div>
                       <div className="h-1 bg-[#1a1a1a] rounded-full overflow-hidden">
@@ -649,7 +649,9 @@ export default function Dashboard() {
               ) : (
                 activeAnnouncements.map(ann => {
                   const isNew = Number(ann.id || 0) > lastSeenAnnId;
-                  const myStatus = ann.attendance?.[currentUser.id];
+                  const myStatus = currentUser?.id != null
+                    ? (ann.attendance?.[String(currentUser.id)] ?? ann.attendance?.[currentUser.id])
+                    : undefined;
                   
                   // Katılım listelerini hesapla
                   const att = ann.attendance || {};
@@ -910,8 +912,8 @@ export default function Dashboard() {
               </div>
               <div>
                 {debtors.map(u => (
-                  <div key={u.id} className="flex items-center justify-between px-5 py-3 border-b border-[#111] last:border-0">
-                    <div className="flex items-center gap-3">
+                  <div key={u.id} className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-[#111] last:border-0">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
                       <div className="w-8 h-8 rounded-full border border-[#222] bg-[#1a1a1a] flex items-center justify-center font-stencil text-xs text-[#efbc4b] shrink-0 overflow-hidden">
                         {u.avatar ? (
                           <img src={u.avatar} alt={u.nick} className="w-full h-full object-cover" />
@@ -919,9 +921,9 @@ export default function Dashboard() {
                           (u?.nick ? String(u.nick).charAt(0) : '?')
                         )}
                       </div>
-                      <span className="font-stencil text-sm text-white">{u.nick}</span>
+                      <span className="font-stencil text-sm text-white truncate">{u.nick}</span>
                     </div>
-                    <span className="font-stencil text-sm text-[#e40615]">{u.debt.toLocaleString('tr-TR')} ₺</span>
+                    <span className="font-stencil text-sm text-[#e40615] shrink-0 whitespace-nowrap">{u.debt.toLocaleString('tr-TR')} ₺</span>
                   </div>
                 ))}
               </div>
@@ -979,17 +981,17 @@ export default function Dashboard() {
           <div className="card overflow-hidden">
             <div className="divide-y divide-[#1a1a1a]">
               {upcomingPromotions.map((p, idx) => (
-                <div key={idx} className="p-4 flex items-center justify-between bg-[#0a0a0a] hover:bg-[#111] transition-colors">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[#1a1a1a] border border-[#222] flex items-center justify-center font-stencil text-[#efbc4b]">
+                <div key={idx} className="p-4 flex items-center justify-between gap-3 bg-[#0a0a0a] hover:bg-[#111] transition-colors">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="w-10 h-10 rounded-full bg-[#1a1a1a] border border-[#222] flex items-center justify-center font-stencil text-[#efbc4b] shrink-0 overflow-hidden">
                       {p.user.avatar ? <img src={p.user.avatar} className="w-full h-full rounded-full object-cover" /> : (p.user?.nick ? String(p.user.nick).charAt(0) : '?')}
                     </div>
-                    <div>
-                      <div className="text-white font-stencil">{p.user.nick} <span className="text-xs text-[#555] font-sans">({p.user.name})</span></div>
-                      <div className="text-xs text-[#efbc4b] mt-0.5">Hedef: {p.type} — {p.targetDate.toLocaleDateString('tr-TR')}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-white font-stencil truncate">{p.user.nick} <span className="text-xs text-[#555] font-sans">({p.user.name})</span></div>
+                      <div className="text-xs text-[#efbc4b] mt-0.5 break-words">Hedef: {p.type} — {p.targetDate.toLocaleDateString('tr-TR')}</div>
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right shrink-0">
                     <div className="text-xl font-stencil text-white">{p.daysLeft}</div>
                     <div className="text-[10px] text-[#555]">GÜN</div>
                   </div>
@@ -1068,20 +1070,20 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
     <div className="modal-overlay" onClick={onClose} style={{ zIndex: 9999 }}>
       <div className="modal max-w-lg w-full bg-[#0d0d0d] border-2 border-[#efbc4b44] shadow-[0_0_60px_rgba(239,188,75,0.25)] text-white" onClick={e => e.stopPropagation()}>
         {/* Header */}
-        <div className="modal-header border-b border-[#1f1f1f] bg-[#111] p-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
+        <div className="modal-header border-b border-[#1f1f1f] bg-[#111] p-4 flex justify-between items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-11 h-11 rounded-full border-2 border-[#efbc4b] bg-[#222] flex items-center justify-center font-stencil text-[#efbc4b] text-lg overflow-hidden flex-shrink-0">
               {user.avatar ? <img src={user.avatar} className="w-full h-full object-cover" alt={user.nick} /> : user.nick?.charAt(0)}
             </div>
-            <div>
-              <div className="font-stencil text-lg text-white flex items-center gap-2">
-                <span>{user.nick}</span>
-                {user.name && <span className="text-[#888] text-xs font-normal">({user.name})</span>}
+            <div className="min-w-0 flex-1">
+              <div className="font-stencil text-lg text-white flex flex-wrap items-center gap-x-2">
+                <span className="truncate">{user.nick}</span>
+                {user.name && <span className="text-[#888] text-xs font-normal truncate">({user.name})</span>}
               </div>
-              <div className="text-[10px] text-[#efbc4b] font-stencil uppercase">{user.role || 'Kulüp Üyesi'} • SÜRÜŞ GEÇMİŞİ VE KATILIM DÖKÜMÜ</div>
+              <div className="text-[10px] text-[#efbc4b] font-stencil uppercase break-words">{user.role || 'Kulüp Üyesi'} • SÜRÜŞ GEÇMİŞİ VE KATILIM DÖKÜMÜ</div>
             </div>
           </div>
-          <button onClick={onClose} className="text-[#555] hover:text-white p-2 rounded-lg bg-[#1a1a1a] transition-colors">
+          <button onClick={onClose} className="text-[#555] hover:text-white p-2 rounded-lg bg-[#1a1a1a] transition-colors shrink-0">
             <X size={18} />
           </button>
         </div>
@@ -1107,17 +1109,17 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
                 <MapPin size={14} /> KULÜP TOPLU SÜRÜŞLERİ ({userRides.length})
               </div>
               {userRides.map((ride, idx) => (
-                <div key={ride.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between hover:border-[#efbc4b44] transition-all">
-                  <div>
-                    <div className="font-stencil text-white text-sm flex items-center gap-1.5">
-                      <span className="text-[#efbc4b]">📍</span> {ride.title}
+                <div key={ride.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between gap-3 hover:border-[#efbc4b44] transition-all">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-stencil text-white text-sm flex items-start gap-1.5">
+                      <span className="text-[#efbc4b] shrink-0">📍</span> <span className="break-words">{ride.title}</span>
                     </div>
-                    <div className="text-[11px] text-[#777] mt-0.5 flex items-center gap-3">
+                    <div className="text-[11px] text-[#777] mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                       <span>📅 {ride.date || 'Tarih yok'}</span>
-                      {ride.route && <span>🛣️ {ride.route}</span>}
+                      {ride.route && <span className="break-words">🛣️ {ride.route}</span>}
                     </div>
                   </div>
-                  <div className="font-stencil text-sm text-[#efbc4b] bg-[#efbc4b15] px-3 py-1 rounded-lg border border-[#efbc4b33]">
+                  <div className="font-stencil text-sm text-[#efbc4b] bg-[#efbc4b15] px-3 py-1 rounded-lg border border-[#efbc4b33] shrink-0 whitespace-nowrap">
                     +{ride.km} KM
                   </div>
                 </div>
@@ -1132,12 +1134,12 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
                 <CheckCircle2 size={14} /> BİREYSEL KM İŞLEMLERİ ({userKmRequests.length})
               </div>
               {userKmRequests.map((req, idx) => (
-                <div key={req.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between">
-                  <div>
-                    <div className="text-white text-xs font-semibold">{req.description || req.desc || 'Bireysel Sürüş KM'}</div>
+                <div key={req.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-white text-xs font-semibold break-words">{req.description || req.desc || 'Bireysel Sürüş KM'}</div>
                     <div className="text-[10px] text-[#666] mt-0.5">{req.date}</div>
                   </div>
-                  <div className="font-stencil text-xs text-[#16a34a] bg-[#16a34a15] px-2.5 py-1 rounded-lg border border-[#16a34a33]">
+                  <div className="font-stencil text-xs text-[#16a34a] bg-[#16a34a15] px-2.5 py-1 rounded-lg border border-[#16a34a33] shrink-0 whitespace-nowrap">
                     +{req.km} KM
                   </div>
                 </div>
@@ -1152,12 +1154,12 @@ function UserRidesModal({ user, rides = [], kmRequests = [], onClose }) {
                 <Calendar size={14} /> DİĞER KAYITLI SÜRÜŞ GEÇMİŞİ ({legacyHistory.length})
               </div>
               {legacyHistory.map((rec, idx) => (
-                <div key={rec.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between">
-                  <div>
-                    <div className="text-white text-xs font-semibold">{rec.title}</div>
+                <div key={rec.id || idx} className="p-3 bg-[#111] border border-[#1f1f1f] rounded-xl flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-white text-xs font-semibold break-words">{rec.title}</div>
                     {rec.date && <div className="text-[10px] text-[#666] mt-0.5">{rec.date}</div>}
                   </div>
-                  <div className={`font-stencil text-xs px-2.5 py-1 rounded-lg border ${rec.km >= 0 ? 'text-[#efbc4b] bg-[#efbc4b15] border-[#efbc4b33]' : 'text-[#e40615] bg-[#e4061515] border-[#e4061533]'}`}>
+                  <div className={`font-stencil text-xs px-2.5 py-1 rounded-lg border shrink-0 whitespace-nowrap ${rec.km >= 0 ? 'text-[#efbc4b] bg-[#efbc4b15] border-[#efbc4b33]' : 'text-[#e40615] bg-[#e4061515] border-[#e4061533]'}`}>
                     {rec.km >= 0 ? '+' : ''}{rec.km} KM
                   </div>
                 </div>

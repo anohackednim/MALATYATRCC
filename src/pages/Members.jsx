@@ -61,13 +61,13 @@ function KmModal({ user, onClose }) {
             <div className="py-10 text-center text-[#444]">Henüz sürüş/toplantı kaydı yok.</div>
           ) : (
             [...user.rideHistory].reverse().map((r, i) => (
-              <div key={r.id || i} className="flex items-center justify-between px-4 py-3 bg-[#111] rounded-lg border border-[#1a1a1a]">
-                <div>
-                  <div className="text-white text-sm">{r.title}</div>
-                  {r.date && <div className="text-[#444] text-xs mt-0.5">{r.date}</div>}
+              <div key={r.id || i} className="flex items-center justify-between gap-3 px-4 py-3 bg-[#111] rounded-lg border border-[#1a1a1a]">
+                <div className="min-w-0 flex-1">
+                  <div className="text-white text-sm break-words">{r.title}</div>
+                  {r.date && <div className="text-[#555] text-xs mt-0.5">{r.date}</div>}
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className={`font-stencil text-sm ${r.km >= 0 ? 'text-[#efbc4b]' : 'text-[#e40615]'}`}>
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                  <span className={`font-stencil text-sm whitespace-nowrap ${r.km >= 0 ? 'text-[#efbc4b]' : 'text-[#e40615]'}`}>
                     {r.km >= 0 ? '+' : ''}{r.km.toLocaleString('tr-TR')} KM
                   </span>
                   {canManage && r.id && (
@@ -121,17 +121,17 @@ function AddUserModal({ onClose }) {
 
   return (
     <div className="space-y-4 animate-fade-in pb-10">
-      <div className="page-header">
-        <div>
+      <div className="page-header !flex-row !items-center gap-3">
+        <div className="min-w-0 flex-1">
           <div className="font-stencil text-white text-lg">YENİ ÜYE EKLE</div>
           <p className="page-sub">Sisteme yeni bir üye kaydediyorsunuz</p>
         </div>
-        <button onClick={onClose} className="btn-outline p-2"><X size={18} /></button>
+        <button type="button" onClick={onClose} className="btn-outline !p-2 shrink-0"><X size={18} /></button>
       </div>
-      <form onSubmit={handleSubmit} className="flex flex-col space-y-4">
-          <div className="modal-body space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="form-group col-span-2">
+      <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="modal-body !p-4 sm:!p-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="form-group sm:col-span-2">
                 <label className="form-label">AD SOYAD *</label>
                 <input className="input" value={form.name} onChange={e => set('name', e.target.value)} placeholder="Ad Soyad" required />
               </div>
@@ -159,7 +159,7 @@ function AddUserModal({ onClose }) {
                 <label className="form-label text-[#e40615]">ACİL KİŞİ (TEL)</label>
                 <input className="input" value={form.emergencyPhone || ''} onChange={e => set('emergencyPhone', e.target.value)} placeholder="05xx..." />
               </div>
-              <div className="form-group col-span-2">
+              <div className="form-group sm:col-span-2">
                 <label className="form-label mb-2">SİSTEM YETKİLERİ (Çoklu Seçilebilir)</label>
                 <div className="flex flex-wrap gap-2 p-3 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg">
                   {Object.keys(ROLES).map(r => {
@@ -178,30 +178,30 @@ function AddUserModal({ onClose }) {
                   })}
                 </div>
               </div>
-              <div className="form-group col-span-2">
+              <div className="form-group sm:col-span-2">
                 <label className="form-label">EK GÖREVLER (İsteğe Bağlı)</label>
                 <input className="input" value={form.extraDuties} onChange={e => set('extraDuties', e.target.value)} placeholder="Örn: Sosyal Medya, Kulüp Evi Sorumlusu..." />
               </div>
-              <div className="form-group col-span-2 md:col-span-1">
+              <div className="form-group">
                 <label className="form-label">HANGAROUND TARİHİ</label>
                 <input className="input" type="date" value={form.hangaroundDate} onChange={e => set('hangaroundDate', e.target.value)} />
               </div>
-              <div className="form-group col-span-2 md:col-span-1">
+              <div className="form-group">
                 <label className="form-label">PROSPECT TARİHİ</label>
                 <input className="input" type="date" value={form.prospectDate} onChange={e => set('prospectDate', e.target.value)} />
               </div>
-              <div className="form-group col-span-2 md:col-span-1">
+              <div className="form-group">
                 <label className="form-label text-[#efbc4b]">YELEK (YTR) TARİHİ</label>
                 <input className="input" type="date" value={form.vestDate} onChange={e => set('vestDate', e.target.value)} />
               </div>
-              <div className="form-group col-span-2 md:col-span-1">
+              <div className="form-group">
                 <label className="form-label">SİSTEM KAYIT TARİHİ</label>
                 <input className="input" type="date" value={form.joinDate} onChange={e => set('joinDate', e.target.value)} />
               </div>
             </div>
             <div className="gold-divider" />
             <div className="font-stencil text-[#444] text-xs mb-1">MOTOSİKLET BİLGİSİ</div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="form-group">
                 <label className="form-label">MARKA</label>
                 <input className="input" value={form.bike.brand} onChange={e => setBike('brand', e.target.value)} placeholder="Harley..." />
@@ -216,7 +216,7 @@ function AddUserModal({ onClose }) {
               </div>
             </div>
           </div>
-          <div className="flex justify-end gap-3 pt-4">
+          <div className="modal-footer !px-4 sm:!px-6">
             <button type="button" onClick={onClose} className="btn-outline">İptal</button>
             <button type="submit" className="btn-gold"><Check size={14} /> Üyeyi Ekle</button>
           </div>
@@ -431,16 +431,16 @@ function MemberCard({ user, isMe, roles, isOnline, isCoach, canSuspend, onEdit, 
             onClick={onStoryCard}
             title="Instagram Story Kartını Görüntüle"
           >
-            <div className="flex items-center gap-2 mb-1">
-              <span className={`font-stencil text-base leading-tight ${
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1">
+              <span className={`font-stencil text-base leading-tight truncate max-w-full ${
                 isMe ? 'text-[#efbc4b]' : user.status === 'Askıda' ? 'text-[#e40615]' : 'text-white'
               }`}>
                 {user.nick}
               </span>
-              {isMe && <span className="text-[9px] bg-[#efbc4b22] text-[#efbc4b] border border-[#efbc4b44] px-1.5 py-0.5 rounded-full font-mono">SEN</span>}
-              {user.status === 'Askıda' && <span className="text-[9px] bg-[#e4061522] text-[#e40615] border border-[#e4061544] px-1.5 py-0.5 rounded-full font-mono">ASKIDA</span>}
+              {isMe && <span className="text-[9px] bg-[#efbc4b22] text-[#efbc4b] border border-[#efbc4b44] px-1.5 py-0.5 rounded-full font-mono shrink-0">SEN</span>}
+              {user.status === 'Askıda' && <span className="text-[9px] bg-[#e4061522] text-[#e40615] border border-[#e4061544] px-1.5 py-0.5 rounded-full font-mono shrink-0">ASKIDA</span>}
             </div>
-            <div className="text-[#555] text-xs mb-2">{user.name}</div>
+            <div className="text-[#555] text-xs mb-2 truncate">{user.name}</div>
             
             {/* Roller */}
             <div className="flex flex-wrap gap-1.5">
@@ -486,25 +486,25 @@ function MemberCard({ user, isMe, roles, isOnline, isCoach, canSuspend, onEdit, 
         </div>
 
         {/* Detay Satırı — Her Zaman Görünen */}
-        <div className="mt-3 pt-3 border-t border-[#1a1a1a] grid grid-cols-2 gap-2">
-          <div className="flex items-center gap-1.5 text-xs">
+        <div className="mt-3 pt-3 border-t border-[#1a1a1a] grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="flex items-center gap-1.5 text-xs min-w-0">
             <Bike size={12} className="text-[#444] flex-shrink-0" />
             <span className="text-[#666] truncate">
               {user.bike?.brand ? `${user.bike.brand} ${user.bike.model || ''} [${user.bike.plate || 'Plakasız'}]` : '—'}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex items-center gap-1.5 text-xs min-w-0">
             <Phone size={12} className="text-[#444] flex-shrink-0" />
-            <span className="text-[#666]">{user.phone || '—'}</span>
+            <span className="text-[#666] truncate">{user.phone || '—'}</span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex items-center gap-1.5 text-xs min-w-0">
             <Droplets size={12} className="text-[#e40615] flex-shrink-0" />
-            <span className="text-[#e40615] font-stencil">{user.bloodGroup || 'KAN GRUBU YOK'}</span>
+            <span className="text-[#e40615] font-stencil truncate">{user.bloodGroup || 'KAN GRUBU YOK'}</span>
           </div>
           {user.birthDate && (
-             <div className="flex items-center gap-1.5 text-xs">
+             <div className="flex items-center gap-1.5 text-xs min-w-0">
                <span className="text-[#efbc4b] flex-shrink-0">🗓️</span>
-               <span className="text-[#666]">{new Date(user.birthDate).toLocaleDateString('tr-TR')}</span>
+               <span className="text-[#666] truncate">{new Date(user.birthDate).toLocaleDateString('tr-TR')}</span>
              </div>
           )}
         </div>

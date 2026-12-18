@@ -36,12 +36,12 @@ export default function AdminLogs() {
               {adminLogs.map(log => (
                 <div key={log.id} className="bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
                   
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="bg-[#efbc4b11] text-[#efbc4b] px-2 py-0.5 rounded font-stencil text-[10px] border border-[#efbc4b33]">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                      <span className="bg-[#efbc4b11] text-[#efbc4b] px-2 py-0.5 rounded font-stencil text-[10px] border border-[#efbc4b33] break-words">
                         {log.actionType}
                       </span>
-                      <span className="text-[#888] text-xs font-mono">
+                      <span className="text-[#888] text-xs font-mono whitespace-nowrap">
                         {new Date(log.date).toLocaleString('tr-TR')}
                       </span>
                     </div>

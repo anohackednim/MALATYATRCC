@@ -12,6 +12,10 @@ export default function KmManagement() {
   const [selectedUserForKm, setSelectedUserForKm] = useState(null); // Üye bazlı yönetim modalı
   const [quickForm, setQuickForm] = useState({ title: '', route: '', km: '' });
 
+  const liveSelectedUser = selectedUserForKm
+    ? (users.find(u => String(u.id) === String(selectedUserForKm.id)) || selectedUserForKm)
+    : null;
+
   const activeUsers = users.filter(u => u.status === 'Aktif');
   
   const toggle = (id) => setForm(p => ({
@@ -70,7 +74,7 @@ export default function KmManagement() {
           <form onSubmit={handleAddKm}>
             <div className="card-body">
               <div className="form-group mb-4">
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <label className="form-label">ÜYELER ({form.participants.length} seçili)</label>
                   <div className="flex gap-2">
                     <button type="button" onClick={selectAll} className="btn-ghost btn-xs"><Users size={11} /> Tümü</button>
@@ -136,20 +140,20 @@ export default function KmManagement() {
       </div>
 
       {/* ÜYE ÖZEL YÖNETİM MODALI */}
-      {selectedUserForKm && (
+      {liveSelectedUser && (
         <div className="fixed inset-0 bg-black bg-opacity-90 z-40 flex items-center justify-center md:p-4">
           <div className="bg-[#0a0a0a] border border-[#222] w-full h-full md:max-w-4xl md:max-h-[90vh] md:rounded-2xl flex flex-col relative overflow-hidden">
-            <div className="p-4 border-b border-[#1a1a1a] flex justify-between items-center bg-[#0d0d0d] sticky top-0 z-10">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#1a1a1a] flex items-center justify-center font-stencil text-[#efbc4b] overflow-hidden border border-[#222]">
-                  {selectedUserForKm.avatar ? <img src={selectedUserForKm.avatar} className="w-full h-full object-cover" /> : (selectedUserForKm?.nick ? String(selectedUserForKm.nick).charAt(0) : '?')}
+            <div className="p-4 border-b border-[#1a1a1a] flex justify-between items-center gap-3 bg-[#0d0d0d] sticky top-0 z-10">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="w-10 h-10 rounded-full bg-[#1a1a1a] flex items-center justify-center font-stencil text-[#efbc4b] overflow-hidden border border-[#222] shrink-0">
+                  {liveSelectedUser.avatar ? <img src={liveSelectedUser.avatar} className="w-full h-full object-cover" /> : (liveSelectedUser?.nick ? String(liveSelectedUser.nick).charAt(0) : '?')}
                 </div>
-                <div>
-                  <h3 className="font-stencil text-lg text-white leading-none">{selectedUserForKm.nick}</h3>
-                  <div className="text-[#efbc4b] text-xs mt-1 font-stencil">{selectedUserForKm.totalKm || 0} KM</div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-stencil text-lg text-white leading-none truncate">{liveSelectedUser.nick}</h3>
+                  <div className="text-[#efbc4b] text-xs mt-1 font-stencil">{(liveSelectedUser.totalKm || 0).toLocaleString('tr-TR')} KM</div>
                 </div>
               </div>
-              <button onClick={() => setSelectedUserForKm(null)} className="text-[#555] hover:text-white p-2">
+              <button onClick={() => setSelectedUserForKm(null)} className="text-[#555] hover:text-white p-2 shrink-0">
                 <X size={20} />
               </button>
             </div>
@@ -164,7 +168,7 @@ export default function KmManagement() {
                   onSubmit={async (e) => {
                     e.preventDefault();
                     if(!quickForm.title || !quickForm.km) { toast.error("Ad ve KM zorunludur."); return; }
-                    const rideId = await applyKmToUsers([selectedUserForKm.id], Number(quickForm.km), quickForm.title, quickForm.route, currentUser.nick);
+                    const rideId = await applyKmToUsers([liveSelectedUser.id], Number(quickForm.km), quickForm.title, quickForm.route, currentUser.nick);
                     toast.success("Kayıt eklendi! Story oluşturuluyor...");
                     setQuickForm({ title: '', route: '', km: '' });
                     setTimeout(() => {
@@ -192,8 +196,8 @@ export default function KmManagement() {
               {/* KULLANICI KAYITLARI TABLOSU */}
               <div>
                 <div className="font-stencil text-white text-sm mb-3">TÜM KAYITLARI</div>
-                <div className="border border-[#1a1a1a] rounded-xl overflow-hidden">
-                  <table className="w-full text-left text-xs md:text-sm">
+                <div className="border border-[#1a1a1a] rounded-xl overflow-x-auto">
+                  <table className="w-full min-w-[320px] text-left text-xs md:text-sm">
                     <thead className="bg-[#0d0d0d] border-b border-[#1a1a1a]">
                       <tr>
                         <th className="p-3 text-[#555] font-normal">AÇIKLAMA</th>
@@ -203,9 +207,9 @@ export default function KmManagement() {
                       </tr>
                     </thead>
                     <tbody>
-                      {rides.filter(r => r.participants?.map(String).includes(String(selectedUserForKm.id))).sort((a,b) => b.id - a.id).length === 0 ? (
+                      {rides.filter(r => r.participants?.map(String).includes(String(liveSelectedUser.id))).sort((a,b) => b.id - a.id).length === 0 ? (
                         <tr><td colSpan={4} className="p-6 text-center text-[#444]">Kayıt yok.</td></tr>
-                      ) : rides.filter(r => r.participants?.map(String).includes(String(selectedUserForKm.id))).sort((a,b) => b.id - a.id).map(req => (
+                      ) : rides.filter(r => r.participants?.map(String).includes(String(liveSelectedUser.id))).sort((a,b) => b.id - a.id).map(req => (
                         <tr key={req.id} className="border-b border-[#1a1a1a] hover:bg-[#0d0d0d] transition-colors">
                           <td className="p-3">
                             <div className="text-white">{req.title || req.description}</div>
@@ -215,7 +219,7 @@ export default function KmManagement() {
                             )}
                           </td>
                           <td className="p-3 text-[#888] hidden md:table-cell">{new Date(req.createdAt || req.date).toLocaleString('tr-TR')}</td>
-                          <td className={`p-3 text-right font-stencil ${req.km >= 0 ? 'text-[#efbc4b]' : 'text-[#e40615]'}`}>
+                          <td className={`p-3 text-right font-stencil whitespace-nowrap ${req.km >= 0 ? 'text-[#efbc4b]' : 'text-[#e40615]'}`}>
                             {req.km >= 0 ? '+' : ''}{req.km}
                           </td>
                           <td className="p-3">
@@ -250,7 +254,7 @@ export default function KmManagement() {
       {/* DÜZENLEME MODALI */}
       {editModal && (
         <div className="fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center p-4">
-          <div className="card w-full max-w-md p-6 relative">
+          <div className="card w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 relative">
             <button onClick={() => setEditModal(null)} className="absolute top-4 right-4 text-[#555] hover:text-white">
               <X size={20} />
             </button>

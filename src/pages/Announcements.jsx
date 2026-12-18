@@ -427,8 +427,8 @@ export default function Announcements() {
               >
                 <div className="card-body flex flex-col flex-1">
                   {/* Üst Araç Çubuğu (Sol: Tür Rozeti, Sağ: WhatsApp / Düzenle / Sil) */}
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className={`text-[10px] font-stencil px-2.5 py-0.5 rounded-full tracking-wider ${
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <span className={`text-[10px] font-stencil px-2.5 py-0.5 rounded-full tracking-wider whitespace-nowrap ${
                       isMotm
                         ? 'bg-[#efbc4b] text-black'
                         : isEvent

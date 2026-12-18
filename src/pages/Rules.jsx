@@ -7,7 +7,7 @@ export default function Rules() {
       <div className="page-header">
         <div>
           <h1 className="page-title text-[#efbc4b] flex items-center gap-3">
-            <ScrollText size={24} />
+            <ScrollText size={24} className="shrink-0" />
             TRCC MALATYA TÜZÜK & MANİFESTO
           </h1>
           <p className="page-sub">

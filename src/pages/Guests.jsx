@@ -457,32 +457,32 @@ export default function Guests() {
       {/* ── EKLE / DÜZENLE MODAL ── */}
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-sm overflow-y-auto"
           onClick={handleCloseModal}
         >
           <div
-            className="relative w-full max-w-lg bg-[#0d0d0d] border border-[#efbc4b44] rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.8)] fade-in"
+            className="relative w-full max-w-lg max-h-[90vh] flex flex-col bg-[#0d0d0d] border border-[#efbc4b44] rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.8)] fade-in"
             onClick={e => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-[#1a1a1a] flex items-center justify-between bg-[#111]">
-              <div className="font-stencil text-[#efbc4b] text-lg flex items-center gap-2">
-                <HeartHandshake size={20} />
-                {editingItem
+            <div className="px-4 sm:px-6 py-4 border-b border-[#1a1a1a] flex items-center justify-between gap-3 bg-[#111] shrink-0">
+              <div className="font-stencil text-[#efbc4b] text-base sm:text-lg flex items-center gap-2 min-w-0 flex-1">
+                <HeartHandshake size={20} className="shrink-0" />
+                <span className="break-words">{editingItem
                   ? formDirection === 'outgoing'
                     ? 'ZİYARET KAYDINI DÜZENLE'
                     : 'MİSAFİR KAYDINI DÜZENLE'
                   : formDirection === 'outgoing'
                     ? 'YENİ ZİYARET KAYDI (BİZİM GİTTİKLERİMİZ)'
-                    : 'YENİ MİSAFİR KAYDI (BİZE GELENLER)'}
+                    : 'YENİ MİSAFİR KAYDI (BİZE GELENLER)'}</span>
               </div>
-              <button onClick={handleCloseModal} className="text-[#555] hover:text-white p-1 rounded-lg hover:bg-[#222]">
+              <button type="button" onClick={handleCloseModal} className="text-[#555] hover:text-white p-1.5 rounded-lg hover:bg-[#222] shrink-0">
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
               {/* Tür Seçimi */}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setFormDirection('incoming')}

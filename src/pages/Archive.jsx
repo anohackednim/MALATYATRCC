@@ -89,10 +89,10 @@ export default function Archive() {
               <ArchiveIcon size={20} className="text-[#555]" />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="font-stencil text-[#888] text-xl leading-tight">{ann.title}</h3>
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
+                <h3 className="font-stencil text-[#888] text-lg sm:text-xl leading-tight break-words min-w-0 flex-1">{ann.title}</h3>
                 {canEditArchive && (
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2 shrink-0">
                     <button onClick={() => handleEdit(ann)} className="btn btn-sm btn-outline text-[#efbc4b] border-[#efbc4b] hover:bg-[#efbc4b] hover:text-black">
                       <Edit3 size={13} /> Düzenle
                     </button>
@@ -262,13 +262,13 @@ export default function Archive() {
             return motmList.map(ann => (
               <div key={ann.id} className="card border-[#efbc4b33] bg-gradient-to-r from-[#efbc4b08] to-transparent hover:border-[#efbc4b66] transition-all">
                 <div className="card-body space-y-3">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-center gap-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
                       <div className="w-10 h-10 rounded-full bg-[#efbc4b22] border border-[#efbc4b] flex items-center justify-center text-[#efbc4b] flex-shrink-0">
                         <Crown size={20} />
                       </div>
-                      <div>
-                        <h3 className="font-stencil text-[#efbc4b] text-lg leading-tight">{ann.title}</h3>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-stencil text-[#efbc4b] text-lg leading-tight break-words">{ann.title}</h3>
                         <div className="text-[#666] text-xs font-mono mt-0.5">{ann.date}</div>
                       </div>
                     </div>
@@ -281,7 +281,7 @@ export default function Archive() {
                           deleteAnnouncement(ann.id);
                           toast.success('Kayıt silindi.');
                         }
-                      }} className="btn btn-sm btn-outline text-[#e40615] border-[#e40615] hover:bg-[#e40615] hover:text-white">
+                      }} className="btn btn-sm btn-outline text-[#e40615] border-[#e40615] hover:bg-[#e40615] hover:text-white shrink-0">
                         <Trash2 size={13} /> Sil
                       </button>
                     )}
@@ -316,13 +316,13 @@ export default function Archive() {
           ) : archivedUsers.map(u => (
             <div key={u.id} className="card border-[#e4061515] opacity-80 hover:opacity-100 transition-opacity">
               <div className="card-body flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-full bg-[#111] border border-[#222] flex items-center justify-center font-stencil text-[#555] text-xl overflow-hidden grayscale">
+                <div className="flex items-center gap-4 min-w-0 flex-1">
+                  <div className="w-12 h-12 rounded-full bg-[#111] border border-[#222] flex items-center justify-center font-stencil text-[#555] text-xl overflow-hidden grayscale flex-shrink-0">
                     {u.avatar ? <img src={u.avatar} className="w-full h-full object-cover" alt={u.nick} /> : u.nick?.charAt(0)}
                   </div>
-                  <div>
-                    <div className="font-stencil text-[#888] text-lg">{u.nick} <span className="text-[#555] text-sm">({u.name})</span></div>
-                    <div className="text-[#555] text-xs mt-1">Eski Görevi: <span className="text-[#efbc4b]">{u.role}</span></div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-stencil text-[#888] text-lg break-words">{u.nick} <span className="text-[#555] text-sm">({u.name})</span></div>
+                    <div className="text-[#555] text-xs mt-1 break-words">Eski Görevi: <span className="text-[#efbc4b]">{u.role}</span></div>
                   </div>
                 </div>
                 <div className="flex items-center gap-4 md:text-right">
@@ -360,7 +360,7 @@ export default function Archive() {
                 <label className="form-label">BAŞLIK *</label>
                 <input className="input" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} required />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="form-group">
                   <label className="form-label">TARİH</label>
                   <input className="input" type="datetime-local" value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} />

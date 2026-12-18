@@ -137,43 +137,43 @@ function RideDetailModal({ ride, users, currentUser, onClose, isApprover, onAppr
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal flex flex-col" onClick={e => e.stopPropagation()} style={{ maxWidth: 520, maxHeight: '90vh' }}>
-        <div className="modal-header shrink-0">
-          <div>
-            <div className="font-stencil text-[#efbc4b] text-xl">{ride.title}</div>
-            <div className="text-[#555] text-sm mt-0.5">
+        <div className="modal-header shrink-0 gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="font-stencil text-[#efbc4b] text-xl break-words">{ride.title}</div>
+            <div className="text-[#555] text-sm mt-0.5 break-words">
               {ride.route && <span>📍 {ride.route} &nbsp;|&nbsp;</span>}
-              <span className="text-[#efbc4b] font-stencil">{ride.km} KM</span>
-              {ride.date && <span className="ml-2 text-[#444]">· {ride.date}</span>}
+              <span className="text-[#efbc4b] font-stencil whitespace-nowrap">{ride.km} KM</span>
+              {ride.date && <span className="ml-2 text-[#444] whitespace-nowrap">· {ride.date}</span>}
             </div>
           </div>
-          <button onClick={onClose} className="btn-ghost p-2"><X size={18} /></button>
+          <button onClick={onClose} className="btn-ghost p-2 shrink-0"><X size={18} /></button>
         </div>
         <div className="modal-body flex-1 overflow-y-auto">
           <div className="font-stencil text-[#555] text-xs mb-3">KATILIMCILAR — {participants.length} KİŞİ</div>
           <div className="space-y-2">
             {participants.map(u => (
-              <div key={u.id} className="flex items-center justify-between px-4 py-3 bg-[#111] rounded-lg border border-[#1a1a1a]">
-                <div className="flex items-center gap-3">
-                  <div className="w-7 h-7 rounded-full bg-[#1a1a1a] border border-[#222] flex items-center justify-center font-stencil text-[#efbc4b] text-xs overflow-hidden">
+              <div key={u.id} className="flex items-center justify-between gap-3 px-4 py-3 bg-[#111] rounded-lg border border-[#1a1a1a]">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-7 h-7 rounded-full bg-[#1a1a1a] border border-[#222] flex items-center justify-center font-stencil text-[#efbc4b] text-xs overflow-hidden shrink-0">
                     {u.avatar ? (
                       <img src={u.avatar} alt={u.nick} className="w-full h-full object-cover" />
                     ) : (
                       (u?.nick ? String(u.nick).charAt(0) : '?')
                     )}
                   </div>
-                  <div>
-                    <div className="font-stencil text-white text-sm">{u.nick}</div>
-                    <div className="text-[#444] text-xs">{u.name}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-stencil text-white text-sm truncate">{u.nick}</div>
+                    <div className="text-[#444] text-xs truncate">{u.name}</div>
                   </div>
                 </div>
-                <span className="font-stencil text-[#efbc4b] text-sm">+{ride.km} KM</span>
+                <span className="font-stencil text-[#efbc4b] text-sm shrink-0 whitespace-nowrap">+{ride.km} KM</span>
               </div>
             ))}
           </div>
         </div>
         
         {/* İşlem Butonları (WhatsApp, Düzenle, Sil, Yayınla) */}
-        <div className="shrink-0 pt-4 mt-4 border-t border-[#222] flex flex-wrap justify-end gap-2">
+        <div className="modal-footer !px-4 sm:!px-6 flex-wrap gap-2">
            <button onClick={handleShareWhatsApp} className="btn-outline border-[#16a34a55] text-[#4ade80] hover:bg-[#16a34a] hover:text-white flex items-center gap-1 mr-auto">
               <MessageCircle size={15} /> WhatsApp
            </button>
@@ -276,10 +276,10 @@ function AddRideModal({ users, currentUser, isCaptain, onClose, onSave }) {
           <div className="font-stencil text-white text-lg">YENİ SÜRÜŞ GİRİŞİ</div>
           <button onClick={onClose} className="btn-ghost p-2"><X size={18} /></button>
         </div>
-        <form onSubmit={handleSubmit}>
-          <div className="modal-body space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="form-group col-span-2">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="modal-body !p-4 sm:!p-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="form-group sm:col-span-2">
                 <label className="form-label">SÜRÜŞ ADI *</label>
                 <input className="input" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Malatya–Sivas Sürüşü" required />
               </div>
@@ -291,7 +291,7 @@ function AddRideModal({ users, currentUser, isCaptain, onClose, onSave }) {
                 <label className="form-label">TOPLAM KM *</label>
                 <input className="input" type="number" min="1" value={form.km} onChange={e => setForm(p => ({ ...p, km: e.target.value }))} placeholder="300" required />
               </div>
-              <div className="form-group col-span-2">
+              <div className="form-group sm:col-span-2">
                 <label className="form-label">TARİH</label>
                 <input className="input" type="date" value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} />
               </div>
@@ -299,7 +299,7 @@ function AddRideModal({ users, currentUser, isCaptain, onClose, onSave }) {
 
             {isCaptain ? (
               <div className="form-group">
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <label className="form-label">KATILIMCILAR * ({form.participants.length} seçili)</label>
                   <div className="flex gap-2">
                     <button type="button" onClick={selectAll} className="btn-ghost btn-xs"><Users size={11} /> Tümü</button>
@@ -566,14 +566,14 @@ export default function Rides() {
           const partCount = ride.participants?.length || 0;
           return (
             <div key={ride.id} className="card p-4 flex flex-col gap-3">
-              <div className="flex justify-between items-start gap-2">
-                <div>
-                  <button onClick={() => setDetailRide(ride)} className="font-stencil text-base text-white text-left">
+              <div className="flex justify-between items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <button onClick={() => setDetailRide(ride)} className="font-stencil text-base text-white text-left break-words">
                     {ride.title}
                   </button>
-                  <div className="text-[#555] text-xs mt-1">{ride.route || 'Rota belirtilmedi'}</div>
+                  <div className="text-[#555] text-xs mt-1 break-words">{ride.route || 'Rota belirtilmedi'}</div>
                 </div>
-                <div className="font-stencil text-[#efbc4b] text-base">+{ride.km} KM</div>
+                <div className="font-stencil text-[#efbc4b] text-base shrink-0 whitespace-nowrap">+{ride.km} KM</div>
               </div>
               
               <div className="flex items-center justify-between border-t border-[#1a1a1a] pt-3 mt-1">
@@ -604,22 +604,26 @@ export default function Rides() {
       </div>
 
       {/* Total KM Özeti */}
-      <div className="mt-6 p-5 rounded-xl bg-gradient-to-r from-[#1a1a1a] to-[#111] border border-[#222] flex justify-between items-center shadow-lg">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-[#efbc4b11] text-[#efbc4b] flex items-center justify-center">
+      <div className="mt-6 p-4 sm:p-5 rounded-xl bg-gradient-to-r from-[#1a1a1a] to-[#111] border border-[#222] flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 shadow-lg">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="w-10 h-10 rounded-full bg-[#efbc4b11] text-[#efbc4b] flex items-center justify-center shrink-0">
             <MapPin size={20} />
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <div className="font-stencil text-white text-sm md:text-base">
               {activeTab === 'Kulüp Sürüşleri' ? "KULÜBÜN TOPLAM KM'Sİ" : "SENİN TOPLAM KM'N"}
             </div>
             <div className="text-[#555] text-xs">
-              {activeTab === 'Kulüp Sürüşleri' ? "Tüm onaylı kulüp sürüşlerinin toplamı" : "Tüm onaylı sürüşlerinin toplamı"}
+              {activeTab === 'Kulüp Sürüşleri'
+                ? "Tüm aktif üyelerin onaylı toplam KM'si"
+                : (filter === 'Tümü' && !selectedDestination
+                    ? "Tüm onaylı sürüşlerinin toplamı"
+                    : "Seçili filtredeki onaylı sürüşlerinin toplamı")}
             </div>
           </div>
         </div>
-        <div className="text-[#efbc4b] font-stencil text-2xl md:text-3xl">
-          {activeTab === 'Kulüp Sürüşleri' ? clubTotalKm : personalTotalKm} <span className="text-sm text-[#555]">KM</span>
+        <div className="text-[#efbc4b] font-stencil text-2xl md:text-3xl shrink-0 whitespace-nowrap self-end sm:self-auto">
+          {(activeTab === 'Kulüp Sürüşleri' ? clubTotalKm : personalTotalKm).toLocaleString('tr-TR')} <span className="text-sm text-[#555]">KM</span>
         </div>
       </div>
 

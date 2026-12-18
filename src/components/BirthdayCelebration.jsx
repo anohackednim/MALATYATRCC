@@ -33,13 +33,14 @@ export default function BirthdayCelebration() {
   if (!show) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 fade-in">
-      <div className="relative z-10 text-center animate-bounce-slight max-w-lg mx-auto px-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto bg-black/90 fade-in">
+      <div className="relative z-10 text-center max-w-lg w-full mx-auto px-4 py-12 max-h-full overflow-y-auto">
         <button 
           onClick={() => setShow(false)} 
-          className="absolute -top-12 -right-4 text-[#555] hover:text-white transition-colors p-2"
+          className="fixed sm:absolute top-4 right-4 sm:top-2 sm:right-2 text-[#888] hover:text-white transition-colors p-2 rounded-full bg-black/60 border border-[#333] z-20"
+          aria-label="Kapat"
         >
-          <X size={30} />
+          <X size={24} />
         </button>
         
         <div className="w-32 h-32 bg-[#efbc4b] rounded-full mx-auto flex items-center justify-center mb-8 shadow-[0_0_50px_rgba(239,188,75,0.4)]">

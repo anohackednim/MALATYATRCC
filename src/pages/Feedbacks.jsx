@@ -88,19 +88,19 @@ export default function Feedbacks() {
           <div className="text-center text-[#555] font-stencil py-8">Henüz bir talep bulunmuyor.</div>
         ) : feedbacks.map(f => (
           <div key={f.id} className="card p-4 fade-in">
-            <div className="flex items-center justify-between mb-3 border-b border-[#222] pb-2">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-[#1a1a1a] flex items-center justify-center text-[#efbc4b]">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-[#222] pb-2">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="w-8 h-8 rounded-full bg-[#1a1a1a] flex items-center justify-center text-[#efbc4b] shrink-0">
                   <User size={14} />
                 </div>
-                <div>
-                  <div className="text-white font-stencil text-sm">{f.author}</div>
-                  <div className="text-[#555] text-[10px] flex items-center gap-1">
-                    <Clock size={10} /> {new Date(f.date).toLocaleString('tr-TR')}
+                <div className="min-w-0 flex-1">
+                  <div className="text-white font-stencil text-sm truncate">{f.author}</div>
+                  <div className="text-[#555] text-[10px] flex items-center gap-1 whitespace-nowrap">
+                    <Clock size={10} className="shrink-0" /> {new Date(f.date).toLocaleString('tr-TR')}
                   </div>
                 </div>
               </div>
-              <div>
+              <div className="shrink-0">
                 {f.status === 'Çözüldü' ? (
                   <span className="badge bg-[#16a34a22] text-[#16a34a] border border-[#16a34a55] flex items-center gap-1">
                     <CheckCircle2 size={12}/> ÇÖZÜLDÜ

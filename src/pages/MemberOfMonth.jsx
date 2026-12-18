@@ -48,7 +48,7 @@ export default function MemberOfMonth() {
 
   const revealDay = parseInt(memberOfMonth?.revealDate || '15', 10);
   const hideDay   = parseInt(memberOfMonth?.hideDate   || '25', 10);
-  const isVisible = todayDay >= revealDay && todayDay <= hideDay;
+  const isVisible = todayDay <= hideDay && (Boolean(memberOfMonth?.announced) || todayDay >= revealDay);
 
   const handleSave = async () => {
     if (!motmUserId)        { toast.error('Lütfen bir üye seçin!'); return; }
@@ -159,9 +159,9 @@ export default function MemberOfMonth() {
             <span className="font-stencil text-[#efbc4b] flex items-center gap-2">
               <Trophy size={18}/> BU AYIN SEÇİLEN KİŞİSİ
             </span>
-            <div className="flex items-center gap-2">
-              {memberOfMonth.announced ? <span className="badge-green">✅ Duyuruldu</span> : <span className="badge-gray">⏳ Duyuru Bekleniyor</span>}
-              {isVisible ? <span className="badge-gold flex items-center gap-1"><Eye size={10}/> Görünüyor</span> : <span className="badge-gray flex items-center gap-1"><EyeOff size={10}/> Gizli</span>}
+            <div className="flex flex-wrap items-center gap-2">
+              {memberOfMonth.announced ? <span className="badge-green whitespace-nowrap">✅ Duyuruldu</span> : <span className="badge-gray whitespace-nowrap">⏳ Duyuru Bekleniyor</span>}
+              {isVisible ? <span className="badge-gold flex items-center gap-1 whitespace-nowrap"><Eye size={10}/> Görünüyor</span> : <span className="badge-gray flex items-center gap-1 whitespace-nowrap"><EyeOff size={10}/> Gizli</span>}
             </div>
           </div>
           <div className="card-body space-y-4">
@@ -171,10 +171,10 @@ export default function MemberOfMonth() {
                   ? <img src={selectedUser.avatar} className="w-full h-full object-cover" alt="avatar"/>
                   : <span className="text-3xl text-[#efbc4b] font-stencil">{selectedUser?.nick?.charAt(0) || '?'}</span>}
               </div>
-              <div className="flex-1">
-                <div className="font-stencil text-white text-2xl">{selectedUser?.nick}</div>
-                <div className="text-[#555] text-sm">{selectedUser?.name} — {selectedUser?.role}</div>
-                <div className="text-[#888] text-sm italic mt-2">"{memberOfMonth.reason}"</div>
+              <div className="flex-1 min-w-0">
+                <div className="font-stencil text-white text-2xl break-words">{selectedUser?.nick}</div>
+                <div className="text-[#555] text-sm break-words">{selectedUser?.name} — {selectedUser?.role}</div>
+                <div className="text-[#888] text-sm italic mt-2 break-words">"{memberOfMonth.reason}"</div>
               </div>
             </div>
 
@@ -289,10 +289,10 @@ export default function MemberOfMonth() {
                 <div className="w-12 h-12 rounded-full border-2 border-[#efbc4b] overflow-hidden flex-shrink-0 flex items-center justify-center bg-[#222]">
                   {prev.avatar ? <img src={prev.avatar} className="w-full h-full object-cover" alt="av"/> : <span className="text-lg text-[#efbc4b] font-stencil">{prev?.nick ? String(prev.nick).charAt(0) : '?'}</span>}
                 </div>
-                <div className="flex-1">
-                  <div className="text-white font-stencil text-base">{prev.nick}</div>
-                  <div className="text-[#555] text-xs">{prev.name} — {prev.role}</div>
-                  {motmReason && <div className="text-[#888] text-xs italic mt-1">"{motmReason}"</div>}
+                <div className="flex-1 min-w-0">
+                  <div className="text-white font-stencil text-base truncate">{prev.nick}</div>
+                  <div className="text-[#555] text-xs break-words">{prev.name} — {prev.role}</div>
+                  {motmReason && <div className="text-[#888] text-xs italic mt-1 break-words">"{motmReason}"</div>}
                 </div>
                 <div className="text-right hidden sm:block">
                   <div className="text-[#efbc4b] text-xs font-stencil">Ayın {motmRevealDay}. günü başlayacak</div>

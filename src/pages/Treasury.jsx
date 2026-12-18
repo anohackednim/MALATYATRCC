@@ -319,27 +319,29 @@ export default function Treasury() {
             ) : (
               <div>
                 {debtors.map(u => (
-                  <div key={u.id} className="flex items-center justify-between px-5 py-3.5 border-b border-[#111] last:border-0">
-                    <div>
-                      <div className="font-stencil text-sm text-white">{u.nick}</div>
-                      <div className="text-[#444] text-xs">{u.name}</div>
-                      {u.debtDesc && <div className="text-[#e40615] text-[10px] mt-1">{u.debtDesc}</div>}
+                  <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-4 sm:px-5 py-3.5 border-b border-[#111] last:border-0">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-stencil text-sm text-white truncate">{u.nick}</div>
+                      <div className="text-[#777] text-xs truncate">{u.name}</div>
+                      {u.debtDesc && <div className="text-[#e40615] text-[10px] mt-1 break-words">{u.debtDesc}</div>}
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-stencil text-[#e40615]">{(u.debt || 0).toLocaleString('tr-TR')} ₺</span>
-                      <button onClick={() => { collectDebt(u.id); toast.success(`${u.nick} borcunu ödedi, kasaya işlendi!`); }}
-                        className="btn-green btn-xs">Tahsil Et</button>
-                      <button onClick={() => {
-                        const doCancel = typeof window !== 'undefined' && window.confirm
-                          ? window.confirm('Bu borcu tamamen silmek (iptal etmek) istediğinize emin misiniz?')
-                          : true;
-                        if (doCancel) {
-                          cancelDebt(u.id);
-                          toast.success('Borç kaydı silindi.');
-                        }
-                      }} className="btn-ghost btn-xs text-[#555] hover:text-[#e40615] p-1.5">
-                        <Trash2 size={13} />
-                      </button>
+                    <div className="flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3 shrink-0">
+                      <span className="font-stencil text-[#e40615] whitespace-nowrap">{(u.debt || 0).toLocaleString('tr-TR')} ₺</span>
+                      <div className="flex items-center gap-1.5">
+                        <button onClick={() => { collectDebt(u.id); toast.success(`${u.nick} borcunu ödedi, kasaya işlendi!`); }}
+                          className="btn-green btn-xs whitespace-nowrap">Tahsil Et</button>
+                        <button onClick={() => {
+                          const doCancel = typeof window !== 'undefined' && window.confirm
+                            ? window.confirm('Bu borcu tamamen silmek (iptal etmek) istediğinize emin misiniz?')
+                            : true;
+                          if (doCancel) {
+                            cancelDebt(u.id);
+                            toast.success('Borç kaydı silindi.');
+                          }
+                        }} className="btn-ghost btn-xs text-[#555] hover:text-[#e40615] p-1.5 shrink-0">
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -356,27 +358,29 @@ export default function Treasury() {
               </div>
               <div>
                 {receivers.map(u => (
-                  <div key={`rec-${u.id}`} className="flex items-center justify-between px-5 py-3.5 border-b border-[#111] last:border-0">
-                    <div>
-                      <div className="font-stencil text-sm text-white">{u.nick}</div>
-                      <div className="text-[#444] text-xs">{u.name}</div>
-                      {u.receivableDesc && <div className="text-[#16a34a] text-[10px] mt-1">{u.receivableDesc}</div>}
+                  <div key={`rec-${u.id}`} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-4 sm:px-5 py-3.5 border-b border-[#111] last:border-0">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-stencil text-sm text-white truncate">{u.nick}</div>
+                      <div className="text-[#777] text-xs truncate">{u.name}</div>
+                      {u.receivableDesc && <div className="text-[#16a34a] text-[10px] mt-1 break-words">{u.receivableDesc}</div>}
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-stencil text-[#16a34a]">{(u.receivable || 0).toLocaleString('tr-TR')} ₺</span>
-                      <button onClick={() => { collectReceivable(u.id); toast.success(`${u.nick}'e ödeme yapıldı, kasadan düşüldü!`); }}
-                        className="btn-outline btn-xs !text-[#16a34a] !border-[#16a34a] hover:!bg-[#16a34a] hover:!text-white">Ödeme Yap</button>
-                      <button onClick={() => {
-                        const doCancel = typeof window !== 'undefined' && window.confirm
-                          ? window.confirm('Bu alacağı tamamen iptal etmek istediğinize emin misiniz?')
-                          : true;
-                        if (doCancel) {
-                          cancelReceivable(u.id);
-                          toast.success('Alacak kaydı iptal edildi.');
-                        }
-                      }} className="btn-ghost btn-xs text-[#555] hover:text-[#e40615] p-1.5">
-                        <Trash2 size={13} />
-                      </button>
+                    <div className="flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3 shrink-0">
+                      <span className="font-stencil text-[#16a34a] whitespace-nowrap">{(u.receivable || 0).toLocaleString('tr-TR')} ₺</span>
+                      <div className="flex items-center gap-1.5">
+                        <button onClick={() => { collectReceivable(u.id); toast.success(`${u.nick}'e ödeme yapıldı, kasadan düşüldü!`); }}
+                          className="btn-outline btn-xs !text-[#16a34a] !border-[#16a34a] hover:!bg-[#16a34a] hover:!text-white whitespace-nowrap">Ödeme Yap</button>
+                        <button onClick={() => {
+                          const doCancel = typeof window !== 'undefined' && window.confirm
+                            ? window.confirm('Bu alacağı tamamen iptal etmek istediğinize emin misiniz?')
+                            : true;
+                          if (doCancel) {
+                            cancelReceivable(u.id);
+                            toast.success('Alacak kaydı iptal edildi.');
+                          }
+                        }} className="btn-ghost btn-xs text-[#555] hover:text-[#e40615] p-1.5 shrink-0">
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -397,18 +401,18 @@ export default function Treasury() {
         ) : (
           <div>
             {treasury.transactions.map(tx => (
-              <div key={tx.id} className="flex items-center justify-between px-5 py-3.5 border-b border-[#111] last:border-0">
-                <div className="flex items-center gap-3">
+              <div key={tx.id} className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-[#111] last:border-0">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   {tx.type === 'Gelir'
                     ? <ArrowUpRight size={16} className="text-green-400 flex-shrink-0" />
                     : <ArrowDownRight size={16} className="text-[#e40615] flex-shrink-0" />}
-                  <div>
-                    <div className="text-white text-sm">{tx.description}</div>
-                    <div className="text-[#333] text-xs">{new Date(tx.date).toLocaleString('tr-TR')}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-white text-sm break-words">{tx.description}</div>
+                    <div className="text-[#555] text-xs">{new Date(tx.date).toLocaleString('tr-TR')}</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-4">
-                  <span className={`font-stencil text-sm ${tx.type === 'Gelir' ? 'text-green-400' : 'text-[#e40615]'}`}>
+                <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+                  <span className={`font-stencil text-sm whitespace-nowrap ${tx.type === 'Gelir' ? 'text-green-400' : 'text-[#e40615]'}`}>
                     {tx.type === 'Gelir' ? '+' : '−'}{tx.amount.toLocaleString('tr-TR')} ₺
                   </span>
                   {canManage && (
