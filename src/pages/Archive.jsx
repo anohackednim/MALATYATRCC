@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Archive as ArchiveIcon, MapPin, Calendar, Edit3, X, Trash2, Users, AlertCircle, Plus, Crown, Trophy } from 'lucide-react';
+import { Archive as ArchiveIcon, MapPin, Calendar, Edit3, X, Trash2, Users, AlertCircle, Crown, Trophy } from 'lucide-react';
 import toast from 'react-hot-toast';
 import EditUserModal from '../components/EditUserModal';
 import YearlyReport from './YearlyReport';
@@ -31,7 +31,7 @@ function DeleteArchivedUserModal({ user, onClose, onConfirm }) {
 }
 
 export default function Archive() {
-  const { announcements, meetings, archivedUsers, hasRole, users, updateAnnouncement, deleteAnnouncement, addAnnouncement, currentUser } = useApp();
+  const { announcements, meetings, archivedUsers, hasRole, users, updateAnnouncement, deleteAnnouncement } = useApp();
   
   const [activeTab, setActiveTab] = useState('Etkinlikler');
   const [form, setForm] = useState({ title: '', desc: '', date: '', location: '', isEvent: true });
@@ -57,9 +57,6 @@ export default function Archive() {
     if (editId) {
       updateAnnouncement(editId, form);
       toast.success('Arşiv kaydı güncellendi!');
-    } else {
-      addAnnouncement(form, currentUser?.nick || 'Yönetim');
-      toast.success('Yeni kayıt eklendi!');
     }
     setShowForm(false);
     setEditId(null);
@@ -158,15 +155,6 @@ export default function Archive() {
           <h1 className="page-title">ARŞİV</h1>
           <p className="page-sub">Geçmiş etkinlikler, duyurular, toplantılar ve eski üyeler</p>
         </div>
-        {canEditArchive && (activeTab === 'Etkinlikler' || activeTab === 'Duyurular') && (
-          <button onClick={() => {
-            setEditId(null);
-            setForm({ title: '', desc: '', date: '', location: '', isEvent: activeTab === 'Etkinlikler' });
-            setShowForm(true);
-          }} className="btn-gold">
-            <Plus size={15} /> Yeni Ekle
-          </button>
-        )}
       </div>
 
       <div className="flex border-b border-[#222] gap-4 md:gap-6 overflow-x-auto whitespace-nowrap custom-scrollbar scroll-smooth pb-1 -mx-2 px-2">
@@ -352,7 +340,7 @@ export default function Archive() {
         <div className="modal-overlay" onClick={() => setShowForm(false)}>
           <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 500 }}>
             <div className="modal-header">
-              <span className="font-stencil text-white">{editId ? 'KAYDI DÜZENLE' : 'YENİ KAYIT EKLE'}</span>
+              <span className="font-stencil text-white">KAYDI DÜZENLE</span>
               <button onClick={() => setShowForm(false)} className="btn-ghost p-1"><X size={16} /></button>
             </div>
             <form onSubmit={handleSubmit} className="modal-body space-y-4">
