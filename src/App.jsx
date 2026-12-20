@@ -124,6 +124,9 @@ export default function App() {
         <BrowserRouter>
           <Toaster
             position="top-center"
+            containerStyle={{
+              top: 'max(16px, calc(env(safe-area-inset-top) + 8px))',
+            }}
             toastOptions={{
               style: { background: '#111', color: '#fff', border: '1px solid #222', fontSize: '13px' },
               success: { iconTheme: { primary: '#efbc4b', secondary: '#000' } },

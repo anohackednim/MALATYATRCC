@@ -37,7 +37,7 @@ export default function BirthdayCelebration() {
       <div className="relative z-10 text-center max-w-lg w-full mx-auto px-4 py-12 max-h-full overflow-y-auto">
         <button 
           onClick={() => setShow(false)} 
-          className="fixed sm:absolute top-4 right-4 sm:top-2 sm:right-2 text-[#888] hover:text-white transition-colors p-2 rounded-full bg-black/60 border border-[#333] z-20"
+          className="fixed sm:absolute top-[max(1rem,env(safe-area-inset-top))] right-4 sm:top-2 sm:right-2 text-[#888] hover:text-white transition-colors p-2 rounded-full bg-black/60 border border-[#333] z-20"
           aria-label="Kapat"
         >
           <X size={24} />

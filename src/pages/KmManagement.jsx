@@ -143,7 +143,7 @@ export default function KmManagement() {
       {liveSelectedUser && (
         <div className="fixed inset-0 bg-black bg-opacity-90 z-40 flex items-center justify-center md:p-4">
           <div className="bg-[#0a0a0a] border border-[#222] w-full h-full md:max-w-4xl md:max-h-[90vh] md:rounded-2xl flex flex-col relative overflow-hidden">
-            <div className="p-4 border-b border-[#1a1a1a] flex justify-between items-center gap-3 bg-[#0d0d0d] sticky top-0 z-10">
+            <div className="p-4 pt-[max(1rem,env(safe-area-inset-top))] md:pt-4 border-b border-[#1a1a1a] flex justify-between items-center gap-3 bg-[#0d0d0d] sticky top-0 z-10">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-10 h-10 rounded-full bg-[#1a1a1a] flex items-center justify-center font-stencil text-[#efbc4b] overflow-hidden border border-[#222] shrink-0">
                   {liveSelectedUser.avatar ? <img src={liveSelectedUser.avatar} className="w-full h-full object-cover" /> : (liveSelectedUser?.nick ? String(liveSelectedUser.nick).charAt(0) : '?')}

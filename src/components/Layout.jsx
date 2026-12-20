@@ -447,12 +447,12 @@ export default function Layout() {
       )}
 
       {/* ── Sidebar (Desktop & Mobile) ── */}
-      <aside className={`fixed inset-y-0 left-0 z-50 w-72 flex flex-col flex-shrink-0 bg-[#0a0a0a] border-r border-[#1a1a1a] transform transition-transform duration-300 md:relative md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`fixed inset-y-0 left-0 z-50 w-72 flex flex-col flex-shrink-0 bg-[#0a0a0a] border-r border-[#1a1a1a] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:pt-0 md:pb-0 transform transition-transform duration-300 md:relative md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         
         {/* Kapat butonu (Mobilde) */}
         <button 
           onClick={() => setIsMobileMenuOpen(false)} 
-          className="md:hidden absolute top-4 right-4 text-[#555] hover:text-white w-10 h-10 flex items-center justify-center rounded-xl active:bg-[#222] touch-manipulation cursor-pointer"
+          className="md:hidden absolute top-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] right-4 text-[#555] hover:text-white w-10 h-10 flex items-center justify-center rounded-xl active:bg-[#222] touch-manipulation cursor-pointer"
         >
           <X size={20} />
         </button>
