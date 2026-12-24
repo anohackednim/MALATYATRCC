@@ -352,14 +352,18 @@ export default function Layout() {
   const onlineCount = activeUsersList.length;
 
   const visibleNotifications = useMemo(() => {
+    const myId = currentUser?.id != null ? String(currentUser.id) : '';
     return (notifications || []).filter((n) => {
       if (!n || !n.title) return false;
+      if (Array.isArray(n.targetUserIds) && n.targetUserIds.length > 0) {
+        return Boolean(myId) && n.targetUserIds.map(String).includes(myId);
+      }
       if (Array.isArray(n.targetRoles) && n.targetRoles.length > 0) {
         return hasRole(n.targetRoles);
       }
       return true;
     });
-  }, [notifications, hasRole]);
+  }, [notifications, hasRole, currentUser?.id]);
 
   const unreadNotifCount = useMemo(() => {
     const myId = currentUser?.id ? String(currentUser.id) : '';

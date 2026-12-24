@@ -3,7 +3,6 @@ import { useApp } from '../context/AppContext';
 import { MapPin, Check, Users, X, Camera, Share2, Edit2, Trash2, MessageCircle } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import html2canvas from 'html2canvas';
 import TurkeyRidesMap, { extractRideDestinations } from '../components/TurkeyRidesMap';
 
 function StoryPreviewModal({ imageUrl, onClose }) {
@@ -397,6 +396,7 @@ export default function Rides() {
       await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
       await new Promise(res => setTimeout(res, 500)); 
       
+      const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(el, { 
         scale: 2, 
         useCORS: true, 

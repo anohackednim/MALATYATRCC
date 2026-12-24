@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
-import { Wallet, ArrowUpRight, ArrowDownRight, Plus, UserCheck, X, Trash2, CalendarCheck, HandCoins } from 'lucide-react';
+import { Wallet, ArrowUpRight, ArrowDownRight, Plus, UserCheck, X, Trash2, CalendarCheck, HandCoins, Bell } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 function AssignDebtModal({ users, onClose, onAssign }) {
@@ -147,7 +147,7 @@ export default function Treasury() {
   const { 
     users, currentUser, treasury, hasRole, 
     addTransaction, deleteTransaction, 
-    assignDebt, collectDebt, cancelDebt,
+    assignDebt, collectDebt, cancelDebt, sendDebtReminder,
     assignReceivable, collectReceivable, cancelReceivable, addMonthlyDues, removeMonthlyDues 
   } = useApp();
   
@@ -155,6 +155,7 @@ export default function Treasury() {
   const [debtModal, setDebtModal] = useState(false);
   const [recModal, setRecModal] = useState(false);
   const [duesModal, setDuesModal] = useState(false);
+  const [remindingKey, setRemindingKey] = useState(null);
 
   const canManage = hasRole(['Başkan', 'Sayman']);
 
@@ -312,7 +313,31 @@ export default function Treasury() {
           <div className="card">
             <div className="card-header">
               <span className="font-stencil text-[#e40615]">BORÇLU ÜYELER</span>
-              <span className="badge-red">{totalDebt.toLocaleString('tr-TR')} ₺ bekliyor</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="badge-red">{totalDebt.toLocaleString('tr-TR')} ₺ bekliyor</span>
+                {debtors.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={remindingKey === 'all'}
+                    onClick={async () => {
+                      const ok = typeof window !== 'undefined' && window.confirm
+                        ? window.confirm(`${debtors.length} borçlu üyeye ödeme hatırlatma bildirimi gönderilsin mi?`)
+                        : true;
+                      if (!ok) return;
+                      setRemindingKey('all');
+                      try {
+                        const count = await sendDebtReminder();
+                        toast.success(`${count} borçlu üyeye hatırlatma bildirimi gönderildi!`);
+                      } finally {
+                        setRemindingKey(null);
+                      }
+                    }}
+                    className="btn-outline btn-xs !border-[#efbc4b55] !text-[#efbc4b] hover:!bg-[#efbc4b] hover:!text-black whitespace-nowrap disabled:opacity-50"
+                  >
+                    <Bell size={12} /> {remindingKey === 'all' ? 'Gönderiliyor...' : 'Tümüne Hatırlat'}
+                  </button>
+                )}
+              </div>
             </div>
             {debtors.length === 0 ? (
               <div className="p-10 text-center text-[#444]">Borçlu üye yok 🎉</div>
@@ -327,7 +352,24 @@ export default function Treasury() {
                     </div>
                     <div className="flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3 shrink-0">
                       <span className="font-stencil text-[#e40615] whitespace-nowrap">{(u.debt || 0).toLocaleString('tr-TR')} ₺</span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          disabled={remindingKey === u.id}
+                          onClick={async () => {
+                            setRemindingKey(u.id);
+                            try {
+                              await sendDebtReminder(u.id);
+                              toast.success(`${u.nick} üyesine borç hatırlatması gönderildi!`);
+                            } finally {
+                              setRemindingKey(null);
+                            }
+                          }}
+                          className="btn-outline btn-xs !border-[#efbc4b44] !text-[#efbc4b] hover:!bg-[#efbc4b] hover:!text-black whitespace-nowrap disabled:opacity-50"
+                          title="Borç hatırlatma bildirimi gönder"
+                        >
+                          <Bell size={11} /> Hatırlat
+                        </button>
                         <button onClick={() => { collectDebt(u.id); toast.success(`${u.nick} borcunu ödedi, kasaya işlendi!`); }}
                           className="btn-green btn-xs whitespace-nowrap">Tahsil Et</button>
                         <button onClick={() => {

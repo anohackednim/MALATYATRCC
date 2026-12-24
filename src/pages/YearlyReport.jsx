@@ -1,8 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import {
   Trophy, Calendar, Award, MapPin, Users, HeartHandshake, Wallet,
   ShieldAlert, Sparkles, RefreshCw, Lock, CheckCircle2, TrendingUp, Star, Fuel, Flame, Crown, ExternalLink, X, ChevronRight, Download, Search, Eye, Route
@@ -340,6 +338,11 @@ export default function YearlyReport() {
       if (!sheetEls || sheetEls.length === 0) {
         throw new Error('PDF rapor şablon sayfaları bulunamadı. Lütfen sayfayı yenileyip tekrar deneyin.');
       }
+
+      const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+        import('jspdf'),
+        import('html2canvas'),
+      ]);
 
       const pdf = new jsPDF({
         orientation: 'p',

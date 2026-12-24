@@ -94,10 +94,13 @@ export const AppProvider = ({ children }) => {
     (currentUserRef.current?.nick || currentUser?.nick || 'Yönetim').toString().trim().toUpperCase();
 
   // Tüm cihazlara (açık PWA + kilitli/kapalı telefonlara FCM Push) canlı bildirim yayınla
-  const broadcastNotification = async ({ id: customId = null, type = 'normal', sosData = null, title, body, url = '/', targetRoles = null, excludeUserId = null }) => {
+  const broadcastNotification = async ({ id: customId = null, type = 'normal', sosData = null, title, body, url = '/', targetRoles = null, targetUserIds = null, excludeUserId = null }) => {
     try {
       const id = customId || Date.now();
       const tag = `trcc-live-${id}`;
+      const normalizedTargetUserIds = Array.isArray(targetUserIds) && targetUserIds.length > 0
+        ? targetUserIds.map(String)
+        : null;
       const payload = cleanData({
         id,
         type,
@@ -107,6 +110,7 @@ export const AppProvider = ({ children }) => {
         url,
         tag,
         targetRoles: targetRoles || null,
+        targetUserIds: normalizedTargetUserIds,
         excludeUserId: excludeUserId ? String(excludeUserId) : null,
         createdAt: new Date().toISOString(),
       });
@@ -119,6 +123,7 @@ export const AppProvider = ({ children }) => {
       allUsers.forEach((u) => {
         if (!Array.isArray(u.fcmTokens) || u.fcmTokens.length === 0) return;
         if (excludeUserId && String(u.id) === String(excludeUserId)) return;
+        if (normalizedTargetUserIds && !normalizedTargetUserIds.includes(String(u.id))) return;
         if (Array.isArray(targetRoles) && targetRoles.length > 0) {
           const uRoles = (u.role || '').split(',').map((r) => r.trim());
           const isArgeAndPresident = uRoles.includes('AR-GE') && targetRoles.includes('Başkan');
@@ -247,6 +252,11 @@ export const AppProvider = ({ children }) => {
 
           // İşlemi yapan kişinin kendi cihazına tekrar düşmesini engelle
           if (notif.excludeUserId && String(notif.excludeUserId) === String(activeUser.id)) return;
+
+          // Kişiye özel bildirimse (ör: Borç / Aidat) sadece hedef üyeye göster
+          if (Array.isArray(notif.targetUserIds) && notif.targetUserIds.length > 0) {
+            if (!notif.targetUserIds.map(String).includes(String(activeUser.id))) return;
+          }
 
           // Rol kısıtlı bildirimse (ör: Kasa) sadece yetkili rollere göster
           if (Array.isArray(notif.targetRoles) && notif.targetRoles.length > 0) {
@@ -992,32 +1002,53 @@ export const AppProvider = ({ children }) => {
   };
   const assignDebt = async (userId, amount, description) => {
     const user = users.find(u => String(u.id) === String(userId));
-    if(user) {
+    if (user) {
+      const addedAmount = Number(amount) || 0;
+      const newTotalDebt = (user.debt || 0) + addedAmount;
       const docId = getUserDocId(user, userId);
       const newDesc = description
         ? (user.debtDesc ? `${user.debtDesc} | ${description}` : description)
         : (user.debtDesc || '');
       await setDoc(doc(db, 'users', docId), sanitizeUser({
         ...user,
-        debt: (user.debt || 0) + Number(amount),
-        debtDesc: newDesc
+        debt: newTotalDebt,
+        debtDesc: newDesc,
       }));
+      if (addedAmount > 0) {
+        broadcastNotification({
+          title: `💳 Kulüp Kasası • ${addedAmount.toLocaleString('tr-TR')} ₺ Borç`,
+          body: `${user.nick}, kulüp kasasına ${addedAmount.toLocaleString('tr-TR')} ₺ borcun var${description ? ` (${description})` : ''}.${newTotalDebt > addedAmount ? ` Toplam borcun: ${newTotalDebt.toLocaleString('tr-TR')} ₺.` : ''}`,
+          url: '/treasury',
+          targetUserIds: [String(user.id)],
+        });
+      }
     }
   };
   const collectDebt = async (userId) => {
     const user = users.find(u => String(u.id) === String(userId));
     if (!user || !user.debt) return;
+    const paidAmount = Number(user.debt) || 0;
     
     const batch = writeBatch(db);
-    batch.set(doc(db, 'users', getUserDocId(user, userId)), sanitizeUser({ ...user, debt: 0, debtDesc: '' }));
+    batch.set(doc(db, 'users', getUserDocId(user, userId)), sanitizeUser({
+      ...user,
+      debt: 0,
+      debtDesc: '',
+    }));
     
-    const tx = { id: Date.now(), date: new Date().toISOString(), type: 'Gelir', amount: user.debt, description: `${user.nick} — Aidat/Borç Tahsilatı` };
+    const tx = { id: Date.now(), date: new Date().toISOString(), type: 'Gelir', amount: paidAmount, description: `${user.nick} — Aidat/Borç Tahsilatı` };
     batch.set(doc(db, 'system', 'treasury'), cleanData({
-      balance: treasury.balance + user.debt,
+      balance: treasury.balance + paidAmount,
       transactions: [tx, ...treasury.transactions]
     }));
     
     await batch.commit();
+    broadcastNotification({
+      title: '✅ Borç Tahsil Edildi',
+      body: `Eyvallah ${user.nick}! ${paidAmount.toLocaleString('tr-TR')} ₺ borcun tahsil edildi, kasa senden razı 😎`,
+      url: '/treasury',
+      targetUserIds: [String(user.id)],
+    });
   };
   const promoteUserRole = async (userId, newRole, fieldToUpdate) => {
     const user = users.find(u => String(u.id) === String(userId));
@@ -1039,16 +1070,76 @@ export const AppProvider = ({ children }) => {
 
   const cancelDebt = async (userId) => {
     const user = users.find(u => String(u.id) === String(userId));
-    if(user) await setDoc(doc(db, 'users', getUserDocId(user, userId)), sanitizeUser({ ...user, debt: 0, debtDesc: '' }));
+    if (user) {
+      await setDoc(doc(db, 'users', getUserDocId(user, userId)), sanitizeUser({
+        ...user,
+        debt: 0,
+        debtDesc: '',
+      }));
+    }
+  };
+
+  const sendDebtReminder = async (userId = null) => {
+    const FUNNY_DEBT_MESSAGES = [
+      (nick, amount) => `${nick}, kasada ${amount} ₺ borcun bekliyor; Sayman gözünü yoldan ayırmıyor 👀`,
+      (nick, amount) => `${nick}, ${amount} ₺ borcun var gardaş; bi Coffy parası çıkar da Sayman gülsün ☕😄`,
+      (nick, amount) => `${nick}, ${amount} ₺ açığın var! Ödemezsen sonraki sürüşte en arkadasın 😂`,
+      (nick, amount) => `${nick}, Sayman defteri açtı yine sana takıldı: ${amount} ₺ 💸`,
+      (nick, amount) => `${nick}, motorun bakımı tamam da kasanın ${amount} ₺'si bekliyor 🔧😉`,
+      (nick, amount) => `${nick}, ${amount} ₺ borcun kasada tur atıyor, bi el at 😎`,
+      (nick, amount) => `${nick}, Sayman ${amount} ₺ için ufak bi korna çaldı 📯`,
+      (nick, amount) => `${nick}, ${amount} ₺ borcun seni özledi, kasa bekliyor 🏍️💰`,
+    ];
+
+    const targets = userId != null
+      ? [users.find(u => String(u.id) === String(userId))].filter(u => u && (u.debt || 0) > 0)
+      : users.filter(u => (u.debt || 0) > 0);
+
+    if (targets.length === 0) return 0;
+
+    const baseId = Date.now();
+    await Promise.all(
+      targets.map((u, idx) => {
+        const formattedDebt = Math.round(Number(u.debt) || 0).toLocaleString('tr-TR');
+        const msgFn = FUNNY_DEBT_MESSAGES[Math.floor(Math.random() * FUNNY_DEBT_MESSAGES.length)];
+        return broadcastNotification({
+          id: baseId + idx,
+          title: `💸 Kasa Hatırlatma • ${formattedDebt} ₺`,
+          body: msgFn(u.nick, formattedDebt),
+          url: '/treasury',
+          targetUserIds: [String(u.id)],
+        });
+      })
+    );
+    return targets.length;
   };
 
   const addMonthlyDues = async (amount) => {
+    const addedAmount = Number(amount) || 0;
     const batch = writeBatch(db);
     const activeUsers = users.filter(u => u.status === 'Aktif');
     activeUsers.forEach(u => {
-      batch.set(doc(db, 'users', getUserDocId(u)), sanitizeUser({ ...u, debt: (u.debt || 0) + Number(amount) }));
+      batch.set(doc(db, 'users', getUserDocId(u)), sanitizeUser({
+        ...u,
+        debt: (u.debt || 0) + addedAmount,
+      }));
     });
     await batch.commit();
+    if (addedAmount > 0) {
+      const baseId = Date.now();
+      await Promise.all(
+        activeUsers.map((u, idx) => {
+          const newTotalDebt = (u.debt || 0) + addedAmount;
+          return broadcastNotification({
+            id: baseId + idx,
+            title: `💳 Aylık Aidat • ${addedAmount.toLocaleString('tr-TR')} ₺`,
+            body: `${u.nick}, kulüp kasasına ${addedAmount.toLocaleString('tr-TR')} ₺ aylık aidat borcun var. Toplam borcun: ${newTotalDebt.toLocaleString('tr-TR')} ₺.`,
+            url: '/treasury',
+            targetUserIds: [String(u.id)],
+          });
+        })
+      );
+    }
   };
 
   const removeMonthlyDues = async (amount) => {
@@ -1642,7 +1733,7 @@ export const AppProvider = ({ children }) => {
     updateKmRequest, applyKmToUsers, deleteUserRideHistory,
     // Kasa
     addTransaction, deleteTransaction, 
-    assignDebt, collectDebt, cancelDebt, 
+    assignDebt, collectDebt, cancelDebt, sendDebtReminder, 
     assignReceivable, collectReceivable, cancelReceivable, addMonthlyDues, removeMonthlyDues,
     // Duyuru
     addAnnouncement, deleteAnnouncement, updateAnnouncement,

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AppProvider, useApp } from './context/AppContext';
@@ -7,23 +7,23 @@ import Layout from './components/Layout';
 import Login from './pages/Login';
 import PWAInstallPrompt from './components/PWAInstallPrompt';
 import PWANotificationManager from './components/PWANotificationManager';
-
 import Dashboard from './pages/Dashboard';
-import Members from './pages/Members';
-import Rides from './pages/Rides';
-import KmManagement from './pages/KmManagement';
-import Announcements from './pages/Announcements';
-import Archive from './pages/Archive';
-import Meetings from './pages/Meetings';
-import Treasury from './pages/Treasury';
-import Birthdays from './pages/Birthdays';
-import Rules from './pages/Rules';
-import Profile from './pages/Profile';
-import Feedbacks from './pages/Feedbacks';
-import AdminLogs from './pages/AdminLogs';
-import MemberOfMonth from './pages/MemberOfMonth';
-import Guests from './pages/Guests';
-import YearlyReport from './pages/YearlyReport';
+
+const Members = lazy(() => import('./pages/Members'));
+const Rides = lazy(() => import('./pages/Rides'));
+const KmManagement = lazy(() => import('./pages/KmManagement'));
+const Announcements = lazy(() => import('./pages/Announcements'));
+const Archive = lazy(() => import('./pages/Archive'));
+const Meetings = lazy(() => import('./pages/Meetings'));
+const Treasury = lazy(() => import('./pages/Treasury'));
+const Birthdays = lazy(() => import('./pages/Birthdays'));
+const Rules = lazy(() => import('./pages/Rules'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Feedbacks = lazy(() => import('./pages/Feedbacks'));
+const AdminLogs = lazy(() => import('./pages/AdminLogs'));
+const MemberOfMonth = lazy(() => import('./pages/MemberOfMonth'));
+const Guests = lazy(() => import('./pages/Guests'));
+const YearlyReport = lazy(() => import('./pages/YearlyReport'));
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -92,28 +92,30 @@ const PrivateRoute = ({ children }) => {
 const AppRoutes = () => {
   const { currentUser } = useApp();
   return (
-    <Routes>
-      <Route path="/login" element={currentUser ? <Navigate to="/" replace /> : <Login />} />
-      <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
-        <Route index element={<Dashboard />} />
-        <Route path="members" element={<Members />} />
-        <Route path="rides" element={<Rides />} />
-        <Route path="km-management" element={<KmManagement />} />
-        <Route path="announcements" element={<Announcements />} />
-        <Route path="guests" element={<Guests />} />
-        <Route path="archive" element={<Archive />} />
-        <Route path="yearly-report" element={<YearlyReport />} />
-        <Route path="birthdays" element={<Birthdays />} />
-        <Route path="meetings" element={<Meetings />} />
-        <Route path="treasury" element={<Treasury />} />
-        <Route path="rules" element={<Rules />} />
-        <Route path="profile" element={<Profile />} />
-        <Route path="feedbacks" element={<Feedbacks />} />
-        <Route path="admin-logs" element={<AdminLogs />} />
-        <Route path="member-of-month" element={<MemberOfMonth />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={<div className="flex items-center justify-center min-h-[50vh]"><div className="w-7 h-7 rounded-full border-2 border-[#efbc4b] border-t-transparent animate-spin" /></div>}>
+      <Routes>
+        <Route path="/login" element={currentUser ? <Navigate to="/" replace /> : <Login />} />
+        <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
+          <Route index element={<Dashboard />} />
+          <Route path="members" element={<Members />} />
+          <Route path="rides" element={<Rides />} />
+          <Route path="km-management" element={<KmManagement />} />
+          <Route path="announcements" element={<Announcements />} />
+          <Route path="guests" element={<Guests />} />
+          <Route path="archive" element={<Archive />} />
+          <Route path="yearly-report" element={<YearlyReport />} />
+          <Route path="birthdays" element={<Birthdays />} />
+          <Route path="meetings" element={<Meetings />} />
+          <Route path="treasury" element={<Treasury />} />
+          <Route path="rules" element={<Rules />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="feedbacks" element={<Feedbacks />} />
+          <Route path="admin-logs" element={<AdminLogs />} />
+          <Route path="member-of-month" element={<MemberOfMonth />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 };
 
